@@ -1,17 +1,17 @@
 /* world.css - the page over the 3D world (world.js). Without WebGL html has no .is-3d: the stops close up and read as plain sections */
-.world { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 700ms ease; }
+.world { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 700ms ease; }
 .is-drawn .world { opacity: 1; }
 html:not(.is-3d) :is(.world, .world-pause, .hero__hint) { display: none; }
 .world canvas { display: block; width: 100%; height: 100%; }
 .scrim { position: absolute; inset: 0; opacity: 0; }
 .scrim--left { background: linear-gradient(90deg, var(--bg) 43%, transparent 60%); }
 .scrim--right { background: linear-gradient(-90deg, var(--bg) 43%, transparent 60%); }
-.scrim--top { background: linear-gradient(var(--bg) 42%, transparent 56%); }
-.world__labels { position: absolute; inset: 0; overflow: hidden; }
+.scrim--top { background: linear-gradient(var(--bg) calc(var(--under, 42%) - 20px), transparent calc(var(--under, 42%) + 40px)); }
+.world__labels { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; overflow: hidden; }
 .tag { position: absolute; left: 0; top: 0; width: max-content; padding: 4px 9px; border-radius: 6px; font: 500 13px/18px var(--font-mono); color: var(--ink); background: color-mix(in oklab, var(--bg) 82%, transparent); opacity: 0; transition: opacity 220ms ease; will-change: transform; }
 .tag--key { background: var(--ink); color: var(--bg); }
 .tag.is-on { opacity: 1; }
-@media (max-width: 639px) { .tag { padding: 2px 6px; font-size: 11px; line-height: 15px; } }
+@media (max-width: 639px) { .tag { padding: 2px 6px; font-size: 12px; line-height: 16px; } }
 html.can-press, html.can-press body { cursor: pointer; }
 .world-pause.world-pause { position: fixed; right: 20px; bottom: 20px; z-index: 40; }
 .world-pause .i-play, .world-pause[aria-pressed="true"] .i-pause { display: none; }
@@ -42,9 +42,10 @@ main, .footer { position: relative; z-index: 1; }
 @media (min-width: 1024px) and (max-width: 1279px) { .nav .nav__links .nav__link { padding: 0 11px; } }
 @media (max-width: 1023px) {
   :root { --nav: 70px; }
-  .nav :is(.theme-toggle, .btn, .nav__toggle) { height: 42px; }
-  .nav :is(.theme-toggle, .nav__toggle) { width: 44px; }
-  .nav:not(.is-open) .nav__actions .btn { height: 42px; }
+  .nav .nav__bar :is(.theme-toggle, .btn, .nav__toggle) { height: 44px; }
+  .nav .nav__bar :is(.theme-toggle, .nav__toggle) { width: 44px; }
+  .nav .nav__logo { display: flex; align-items: center; min-height: 44px; }
+  .world-pause.world-pause { width: 44px; height: 44px; right: 12px; bottom: 12px; }
   .nav.is-open { background: var(--bg); }
   .nav.is-open .nav__links { gap: 14px; padding-top: 20px; }
   .nav.is-open .nav__item { display: block; border: 0; }
@@ -81,6 +82,7 @@ main, .footer { position: relative; z-index: 1; }
 @media (max-width: 1023px) and (max-height: 720px) { .hero__hint { display: none; } .hero--centred .hero__lead { font-size: 16px; line-height: 23px; } }
 .hero__hint { margin: 0; position: absolute; left: 50%; bottom: 20px; translate: -50% 0; width: max-content; max-width: 100%; padding: 4px 12px; border-radius: 8px; background: var(--bg); text-align: center; font: 400 14px/20px var(--font-mono); color: var(--muted); }
 @media (min-width: 1024px) and (max-height: 819px) { .hero__hint { left: auto; right: 0; translate: none; } } /* a short screen has its free corner on the right */
+.hero .pill { min-height: 40px; }
 .hero__send:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .hero__send { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: var(--s-4); }
 .hero__send button { padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--bg); font: 500 14px/20px var(--font-mono); cursor: pointer; }
@@ -123,11 +125,12 @@ main, .footer { position: relative; z-index: 1; }
   .is-3d .how > div:not(.is-on) dd { color: var(--muted); }
   .is-3d .how > div:hover dd { color: var(--ink); }
 }
-@media (max-width: 1023px) { /* a phone shows the step it is on, and a bar for how far along it is */
-  .is-3d .how { padding-top: 14px; min-height: 130px; align-content: start; }
+@media screen and (max-width: 1023px) { /* a phone shows the step it is on, and a bar for how far along it is */
+  .is-3d .how { padding-top: 14px; }
   .is-3d .how::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; border-radius: 3px; background: var(--line-strong); }
   .is-3d .how::after { left: 0; top: 0; width: calc(var(--k, .33) * 100%); height: 3px; border-radius: 3px; transition: width 400ms cubic-bezier(.16, 1, .3, 1); }
-  .is-3d .how > div:not(.is-on) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .is-3d .how > div { grid-area: 1 / 1; transition: opacity 200ms ease; }
+  .is-3d .how > div:not(.is-on) { opacity: 0; } /* stacked, so the text is always as tall as its longest step and the set under it holds still */
 }
 @media (prefers-reduced-motion: reduce) { .is-3d .how::before, .is-3d .how::after { transition: none; } }
 @media (max-width: 1023px) and (max-height: 720px) { .is-3d .roles .more > li:not(.award) { display: none; } } /* a small phone has no room for them twice: the steps carry the same icons */
@@ -150,7 +153,7 @@ main, .footer { position: relative; z-index: 1; }
   .is-3d .roles > li.is-on { color: var(--ink); border-top-color: var(--accent); }
   .is-3d .roles > li.is-on h3 { color: var(--accent); }
 }
-@media (max-width: 1023px) { .is-3d .roles > li:not(.is-on) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media screen and (max-width: 1023px) { .is-3d .roles > li { grid-area: 1 / 1; } .is-3d .roles > li:not(.is-on) { opacity: 0; } }
 
 @media (min-width: 1024px) and (max-height: 760px) { .big b { font-size: min(9.4vw, 14vh); } #experience .big b { font-size: 72px; } .is-3d .roles > li { padding-block: 5px; } }
 
@@ -200,6 +203,56 @@ main, .footer { position: relative; z-index: 1; }
 /* dark theme */
 :root[data-theme="dark"] { color-scheme: dark; --p-bg: #0f1114; --p-surface: #181b20; --p-ink: #eef0f3; --p-muted: #9aa1ab; --p-accent: #7d95ff; --p-accent-ink: #0b0c0e; --p-action: #2f3cf0; --p-action-ink: #ffffff; --p-inv-bg: #050608; --p-inv-surface: #111316; }
 @media (prefers-reduced-motion: reduce) { .world, .tag, .roles > li, .is-3d.is-drawn :is(.stop__pin, .hero > .wrap) { transition: none; } }
+
+/* phones, held upright: the words stay short so the set has the rest of the screen */
+@media (max-width: 1023px) {
+  .is-3d .stop + .stop { margin-top: -40vh; } /* shorter flights: less thumb work, less empty floor */
+  .is-3d .stop, .is-3d .stop__pin { pointer-events: none; }
+  .is-3d:not(.is-drawn) .stop__copy { pointer-events: auto; }
+}
+@media (max-width: 639px) and (max-aspect-ratio: 6/5) {
+  .hero--centred .btn-row { flex-direction: row; flex-wrap: nowrap; gap: 8px; margin-top: 0; }
+  .hero--centred .btn-row .btn { flex: 1 1 auto; width: auto; padding-inline: 12px; font-size: 16px; white-space: nowrap; }
+  .is-3d .stop__pin { padding-top: calc(var(--nav) + 14px); }
+  .is-3d #contact .stop__pin { padding-top: calc(var(--nav) + 20px); }
+}
+@media (max-width: 639px) and (max-height: 720px) and (max-aspect-ratio: 6/5) {
+  .is-3d #stack p { display: none; } /* the list under it says the same */
+  .stop__copy { gap: 12px; }
+  .is-3d :is(.how dd, .roles :is(.where, .did)) { font-size: 16px; line-height: 22px; }
+}
+@media (max-width: 639px) and (max-height: 600px) and (max-aspect-ratio: 6/5) {
+  .is-3d #contact .btn--secondary { display: none; } /* the footer has it too */
+  .big b { font-size: 54px; }
+}
+/* phones on their side: words in one half, the set in the other */
+@media (max-width: 1023px) and (min-aspect-ratio: 6/5) {
+  .is-3d :is(.nav__bar, .wrap) { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); } /* clear of the notch */
+  .scrim--left { background: linear-gradient(90deg, var(--bg) 47%, transparent 56%); }
+  .scrim--right { background: linear-gradient(-90deg, var(--bg) 49%, transparent 56%); }
+  .is-3d :is(.stop__copy, #contact .stop__copy, .hero--centred .hero__c) { width: 47%; max-width: none; margin-inline: 0; justify-items: start; text-align: left; }
+  .is-3d .stop#experience .stop__copy, .is-3d .stop#systems .stop__copy { margin-left: auto; }
+  .is-3d :is(.how, .roles, .tools) { width: 100%; }
+  .is-3d .hero--centred .btn-row, .is-3d #contact .btn-row { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 8px; width: auto; margin: 0; }
+  .is-3d .btn-row .btn { width: auto; padding-inline: 14px; font-size: 16px; }
+  .hero__hint { display: none; }
+  .nav.is-open :is(.nav__links, .nav__actions) { flex-direction: row; gap: 8px; } /* the whole menu fits without scrolling */
+  .nav.is-open .nav__links .nav__item, .nav.is-open .nav__actions > * { flex: 1 1 0; min-width: 0; }
+  .nav.is-open .nav__links .nav__link { height: 52px; padding: 0 8px; justify-content: center; font-size: 16px; }
+}
+@media (max-width: 1023px) and (max-height: 480px) and (min-aspect-ratio: 6/5) {
+  .is-3d .stop__copy, .hero--centred .hero__c { gap: 10px; }
+  .is-3d .stop__pin, .is-3d #contact .stop__pin { padding-top: calc(var(--nav) + 8px); }
+  .hero.hero--centred { padding-top: calc(var(--nav) + 8px); }
+  .hero .pill, .is-3d #stack p, .is-3d #contact .btn--secondary { display: none; }
+  .is-3d #experience h2 > :is(.big, .line) { display: inline; }
+  .hero h1, #contact h2 { font-size: 34px; }
+  .hero--centred .hero__lead, .stop p, .is-3d :is(.how dd, .roles :is(.where, .did)) { font-size: 15px; line-height: 21px; }
+  .stop h2 { font-size: 22px; } .big b { font-size: 48px; }
+  .is-3d .roles .more > li:not(.award) { display: none; }
+  .foot { min-height: 52px; flex-wrap: nowrap; } .foot ul { order: 0; width: auto; } .foot > span:last-child { display: none; }
+  .is-3d .footer { margin-top: -52px; }
+}
 
 /* a big screen: the page grows with it instead of leaving the sides empty */
 @media (min-width: 1600px) {

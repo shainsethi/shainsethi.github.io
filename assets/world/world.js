@@ -139,7 +139,7 @@ function platform() {
   s.send = name => { const m = services.find(m => m.userData.name === name); if (m) send(m); };
   s.point = name => { hovered = services.find(m => m.userData.name === name) || null; dirty = true; };
   if (still) light(services[0], 1);
-  s.view = () => W < 1024 && W < H ? { x: -0.6, y: 0.4, z: 0, az: -54, el: 36, w: 14.6, h: 11.6 } : { x: -0.4, y: 0.6, z: 0, az: -24, el: 31, w: 20.5, h: 8.6 }; // a tall screen looks along the path
+  s.view = () => tall ? { x: -0.6, y: 0.4, z: 0, az: -54, el: 36, w: 14.6, h: 11.6 } : { x: -0.4, y: 0.6, z: 0, az: -24, el: 31, w: 20.5, h: 8.6 }; // a tall screen looks along the path
   s.update = ({ dt }) => {
     if (still) return;
     if (!route.length) { if (!paused) start(); return; }
@@ -311,7 +311,7 @@ function stairs() {
   const dark = new T.Color('#0b0c0e'), light = new T.Color('#ffffff');
   // f counts steps climbed: a pause on each one, a crouch, the jump, and a squash as it lands
   const along = f => { const i = Math.min(N - 1, Math.floor(f)), q = f - i, A = steps[N - 1 - i], B = steps[Math.max(0, N - 2 - i)], k = still ? Math.round(q) : clamp((q - 0.22) / 0.56), near = c => clamp(1 - Math.abs(q - c) / 0.1); return { x: mix(A.x, B.x, k), y: mix(A.high, B.high, k), air: still ? 0 : Math.sin(Math.PI * k), squash: still ? 0 : Math.max(near(0.17), near(0.83)) }; };
-  s.view = p => { const q = along(clamp(p) * (N - 1)), slim = W < 1024; return { x: q.x * (slim ? 0.86 : 0.78), y: q.y * 0.55 + (slim ? (H < 720 ? 4.4 : 2.4) : 1), z: 0, az: mix(-24, 10, p), el: 17, w: slim ? (H < 720 ? 12.5 : 10.5) : 14.5, h: 8.8 }; };
+  s.view = p => { const q = along(clamp(p) * (N - 1)), near = tall || flat; return { x: q.x * (near ? 0.9 : 0.78), y: near ? q.y + 0.1 : q.y * 0.55 + 1, z: 0, az: mix(-24, 10, p), el: 17, w: near ? 10.5 : 14.5, h: near ? 7 : 8.8 }; };
   s.update = ({ p, a, t, dt }) => {
     const f = clamp(p) * (N - 1), now = N - 1 - Math.round(f), up = i => still ? 1 : Math.max(0.01, ease(clamp((a - (N - 1 - i) * 0.06) * 3)));
     steps.forEach((q, i) => {
@@ -425,10 +425,18 @@ document.querySelectorAll('.stop h2').forEach(h => {
 });
 
 /* ------------------------------------------------------------------ scroll -> where we are */
-let W = 0, H = 0, tops = [], pos = scrollY;
+let W = 0, H = 0, tops = [], free = [], tall = false, flat = false, pos = scrollY; // tall: text above the set, flat: a phone on its side, text beside it
+const sideways = matchMedia('(max-width: 1023px) and (min-aspect-ratio: 6/5)');
 function measure() {
-  W = innerWidth; H = innerHeight; tops = stops.map(e => { const r = e.getBoundingClientRect(); return [r.top + scrollY, Math.max(0, r.height - H)]; });
-  renderer.setSize(W, H, false); camera.aspect = W / H; dirty = true;
+  const w = innerWidth, h = root.clientHeight, resized = w !== W || h !== H, turned = tops.length && w !== W && locate(pos); W = w; H = h; flat = sideways.matches; tall = W < 1024 && !flat; // h is the screen without the browser's bars, so they can slide away without a resize
+  tops = stops.map(e => { const r = e.getBoundingClientRect(); return [r.top + scrollY, Math.max(0, r.height - H)]; });
+  free = stops.map((el, i) => { // the room under each stop's text, with the browser's bars showing
+    const under = el.querySelector('.stop__copy, .hero__c').getBoundingClientRect().bottom - (el.querySelector('.stop__pin') || el).getBoundingClientRect().top + 12;
+    const foot = i ? i === stops.length - 1 ? document.querySelector('.footer').offsetHeight : 12 : (el.querySelector('.hero__hint').offsetHeight || -8) + 20;
+    const low = labelBox.clientHeight - foot, high = Math.min(under, low - H * 0.2); return { under, fh: (low - high) / H, cy: (low + high) / 2 / H - 0.5 };
+  });
+  if (resized) { renderer.setSize(W, H, false); camera.aspect = W / H; } dirty = true;
+  if (turned) { const [top, len] = tops[turned.i], next = tops[turned.i + 1]; pos = top + len * turned.p + (turned.k ? turned.k * (next[0] - top - len) : 0); scrollTo({ top: pos, behavior: 'instant' }); } // turning the phone keeps your place
 }
 /* i: the stop, p: 0 to 1 through it, k: 0 to 1 on the way to the next */
 function locate(y) {
@@ -439,9 +447,11 @@ function locate(y) {
   }
 }
 /* the part of the screen a stop leaves free for its set: share of width and height, and the shift from the centre */
+const sideOf = i => { const side = stops[i].dataset.side; return tall ? '' : flat && side !== 'right' ? 'left' : side; };
 const room = i => {
-  const side = stops[i].dataset.side;
-  if (W < 1024) return { fw: 0.94, fh: i ? 0.5 : 0.42, cx: 0, cy: i ? 0.2 : 0.22 };
+  const side = sideOf(i);
+  if (tall) return { fw: 0.94, cx: 0, ...free[i] };
+  if (flat) return { fw: 0.46, fh: 0.76, cx: side === 'left' ? 0.25 : -0.25, cy: 0.09 };
   if (W >= 1600 && (side === 'left' || side === 'right')) return { fw: 0.6, fh: 0.8, cx: side === 'left' ? 0.185 : -0.185, cy: 0.03 };
   if (side === 'left') return { fw: 0.56, fh: 0.8, cx: 0.205, cy: 0.03 };
   if (side === 'right') return { fw: 0.56, fh: 0.8, cx: -0.205, cy: 0.03 };
@@ -454,8 +464,8 @@ const shot = (i, p) => {
 /* clearings in the page colour behind the text, so a set never runs under it; they cross-fade between stops */
 const scrims = ['left', 'right', 'top'].map(k => [k, root.querySelector('.scrim--' + k)]);
 /* where the dots end, in screen height (-1 to 1): under the text on a centred stop and on a tall screen, nowhere else */
-const skyline = i => W < 1024 ? 0.16 : stops[i].dataset.side === 'left' || stops[i].dataset.side === 'right' ? 2.4 : 0.14;
-const clears = (i, side) => W < 1024 ? side === 'top' && i > 0 : stops[i].dataset.side === side;
+const skyline = i => tall ? 1 - 2 * free[i].under / H : sideOf(i) === 'left' || sideOf(i) === 'right' ? 2.4 : 0.14;
+const clears = (i, side) => tall ? side === 'top' && i > 0 : sideOf(i) === side;
 /* the steps beside a set: the scroll through the stop is split evenly between them */
 const tales = stops.map(el => [...el.querySelectorAll('.how > div')]);
 tales.forEach((rows, i) => rows.forEach((r, n) => r.addEventListener('click', () => scrollTo({ top: tops[i][0] + tops[i][1] * (n + 0.5) / rows.length, behavior: still ? 'instant' : 'smooth' }))));
@@ -492,7 +502,7 @@ function frame(t, dt) {
   }
   sign(i, rider.position.x, n > i ? aloft : 0);
   const u = dots.u; u.t.value = t; u.run.value = aloft; u.rider.value.copy(rider.position); u.px.value = H * ratio / Math.tan(camera.fov * Math.PI / 360) / 2;
-  u.at.value.set(Math.round(c.x / dots.step) * dots.step, 0, 0); u.sky.value = mix(k > 0 ? mix(skyline(i), skyline(n), land) : skyline(i), 2.4, W < 1024 ? 0 : aloft);
+  u.at.value.set(Math.round(c.x / dots.step) * dots.step, 0, 0); u.sky.value = mix(k > 0 ? mix(skyline(i), skyline(n), land) : skyline(i), 2.4, tall ? 0 : aloft); if (tall) root.style.setProperty('--under', Math.round(c.under) + 'px');
   ray.setFromCamera(cursor, camera); const far = -ray.ray.origin.y / ray.ray.direction.y; // the mouse, on the floor
   if (far > 0) ray.ray.at(far, tmp); u.mouse.value.set(tmp.x, damp(u.mouse.value.y, near && far > 0 && !paused && !still ? 0.9 : 0, 5, dt), tmp.z);
   const here = still ? i : Math.abs(scrollY - pos) > H * 0.7 ? -1 : k < 0.05 ? i : k > 0.86 ? n : -1; // no text while flying past
@@ -504,8 +514,8 @@ function frame(t, dt) {
     let on = sets[i] === l.set && k < 0.12 && l.show(p), x = 0;
     if (on) { // hidden once its point leaves the screen or goes behind the text
       const v = l.at(p); tmp.set(v.x + i * GAP, v.y, v.z).project(camera); x = (tmp.x + 1) / 2 * W;
-      const half = l.el.offsetWidth / 2 + 8, side = W < 1024 ? '' : stops[i].dataset.side;
-      on = x > (side === 'left' ? W * 0.43 + half : 0) && x < (side === 'right' ? W * 0.57 - half : W); x = clamp(x, half, W - half);
+      const half = l.el.offsetWidth / 2 + 8, side = sideOf(i), edge = flat ? 0.48 : 0.43;
+      on = x > (side === 'left' ? W * edge + half : 0) && x < (side === 'right' ? W * (1 - edge) - half : W); x = clamp(x, half, W - half);
     }
     if (on !== l.on) { l.on = on; l.el.classList.toggle('is-on', on); }
     if (!on) continue;
@@ -545,7 +555,7 @@ let ratio = Math.min(devicePixelRatio, innerWidth < 1024 ? 1.5 : 1.75), last = 0
 renderer.setPixelRatio(ratio);
 theme(); measure();
 new MutationObserver(() => { theme(); dirty = true; }).observe(html, { attributes: true, attributeFilter: ['data-theme'] });
-new ResizeObserver(measure).observe(document.body); addEventListener('resize', measure);
+new ResizeObserver(measure).observe(document.body); addEventListener('resize', measure); document.fonts.ready.then(measure);
 addEventListener('scroll', () => { dirty = true; }, { passive: true });
 Promise.all(['500 40px "IBM Plex Mono"', '600 40px "IBM Plex Sans"'].map(f => document.fonts.load(f))).catch(() => {}).then(() => textures.forEach(f => f()));
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); html.classList.remove('is-3d', 'is-drawn'); renderer.setAnimationLoop(null); });
