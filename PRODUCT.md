@@ -45,9 +45,9 @@ A full stack engineer who designs the whole request path, from the React screen 
 
 - **Portrait:** `img/shain.jpg`, 400x400. Larger originals would be better for high-density screens.
 - **Resume:** `assets/Shain_Sethi_Resume.pdf`.
-- **Figures (real, from his work):** 3+ years in production; 14 NestJS microservices on one ARM64 Fargate task; 1,000+ vehicles on live dashboards; API latency down 30% after query tuning; page load down 40% with code splitting; deploys 2x faster with Docker and GitHub Actions; 40-table target schema in the data migration.
+- **Figures (real, from his work):** 3+ years in production; 14 NestJS microservices on one ARM64 Fargate task; 1,000+ vehicles on live dashboards; API latency down 30% after query tuning; page load down 40% with code splitting; deploys 2x faster with Docker and GitHub Actions; 40-table target schema in the data migration. From the resume: operational efficiency up 35% (Taabi operations platform); user engagement up 28% (Healink); feature delivery 40% faster (Visa2fly); mentors 2 junior developers.
 - **Recognition:** Excellence in execution award, Taabi Mobility, 2026.
-- **History:** Full Stack Developer at Taabi Mobility (Jul 2025 to now); freelance AI and cloud systems (May 2026 to now); Frontend Engineer at Taabi (Aug 2024 to Jun 2025), Healink (Sep 2023 to Aug 2024); freelance web developer (Nov 2022 to Feb 2023); Frontend Developer Intern at Visa2fly (Feb to Sep 2022); MCA, Sikkim Manipal University, CGPA 9.0 (2024 to 2026); BCA, Presidency University (2021 to 2023).
+- **History:** Full Stack Developer at Taabi Mobility (Jul 2025 to now); freelance AI and cloud systems (May 2026 to now); Frontend Engineer at Taabi (Aug 2024 to Jun 2025), Healink (Sep 2023 to Aug 2024); freelance web developer, WordPress (Nov 2022 to Feb 2023); Frontend Developer Intern at Visa2fly, Angular (Feb to Sep 2022); MCA, Sikkim Manipal University, CGPA 9.0 (2024 to 2026); BCA, Presidency University (2021 to 2023).
 - **Profiles:** github.com/shainsethi, linkedin.com/in/shain-sethi.
 - **Absent, never to be fabricated:** testimonials, client quotes, client or employer logos, screenshots of private apps, figures beyond those above.
 
