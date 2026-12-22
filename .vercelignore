@@ -1,0 +1,9 @@
+# Vercel may not read .gitignore when this file exists, so its entries are repeated here.
+.env*
+.vercel
+shots/
+.taste-skill/
+.github/
+.impeccable/
+PRODUCT.md
+README.md
