@@ -77,8 +77,8 @@ try {
   :root[data-theme="dark"] .theme-toggle .t-sun { display: block; }
   /* under 1024px the kit keeps only the primary button in the closed bar; the toggle stays beside it */
   html .nav:not(.is-open) .nav__actions > .theme-toggle { display: inline-grid; }
-  /* under 360px the bar has no room for it: it waits in the open menu with the other actions */
-  @media (max-width: 359px) { html .nav:not(.is-open) .nav__actions > .theme-toggle { display: none; } }
+  /* on a phone the music key has its place in the bar: it waits in the open menu with the other actions */
+  @media (max-width: 479px) { html .nav:not(.is-open) .nav__actions > .theme-toggle { display: none; } }
 </style>
 </head>
 <body>
@@ -87,7 +87,13 @@ try {
 <header class="nav nav--centre">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
-    <a class="nav__logo" href="#top">Shain Sethi</a>
+    <div class="nav__left">
+      <a class="nav__logo" href="#top">Shain Sethi</a>
+      <div class="player" role="group" aria-label="Music">
+        <button class="player__key" type="button" aria-label="Play music" title="Chill lofi inspired, by omfgdude"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M5 3l8 5-8 5z"/><path class="i-pause" d="M4.5 3h2.5v10H4.5zM9 3h2.5v10H9z"/></svg></button>
+        <label class="player__volume"><span class="player__blocks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="player__blocks player__blocks--on" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><input type="range" min="0" max="100" step="5" value="50" aria-label="Music volume"></label>
+      </div>
+    </div>
     <nav class="nav__links" aria-label="Main">
       <div class="nav__item"><a class="nav__link" href="#migration">Work</a></div>
       <div class="nav__item"><a class="nav__link" href="#systems">Systems</a></div>
@@ -109,6 +115,7 @@ try {
 
 <div class="world" aria-hidden="true"><canvas></canvas><i class="scrim scrim--left"></i><i class="scrim scrim--right"></i><i class="scrim scrim--top"></i><div class="world__labels"></div></div>
 <button class="loop-pause world-pause" type="button" aria-pressed="false" aria-label="Pause the animation"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4.5 3h2.5v10H4.5zM9 3h2.5v10H9z"/><path class="i-play" d="M5 3l8 5-8 5z"/></svg></button>
+<audio class="song" src="assets/audio/chill-lofi.mp3" preload="none" loop></audio>
 
 <main id="top">
   <section class="hero hero--centred" data-stop="platform" data-enter aria-labelledby="hero-h">
@@ -121,7 +128,7 @@ try {
         <div class="hero__send" role="group" aria-label="Send a request to a service"><button type="button" data-send="appointment-service">appointment-service</button><button type="button" data-send="record-service">record-service</button><button type="button" data-send="billing-service">billing-service</button><button type="button" data-send="ward-service">ward-service</button><button type="button" data-send="nursing-service">nursing-service</button><button type="button" data-send="video-consult-service">video-consult-service</button></div>
       </div>
     </div>
-    <p class="hero__hint">14 NestJS services, one Fargate task. Pick one to send it a request.</p>
+    <p class="hero__hint">14 NestJS services, one Fargate task. <span class="hero__tap">Pick one to send it a request.</span><span class="hero__throw">Click one, or throw it.</span></p>
     </div>
   </section>
 
@@ -156,7 +163,7 @@ try {
         <div><dt>Frontend <b>40% less load time</b></dt><dd>Code splitting, lazy loading and smaller React bundles.</dd></div>
         <div><dt>Delivery <b>2&times; faster deploys</b></dt><dd>Docker and GitHub Actions pipelines.</dd></div>
       </dl>
-    </div></div></div>
+    </div></div><div class="drive"><button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.6"/><path d="M2.8 10.6 9.5 11.4M21.2 10.6l-6.7.8M12 14.6v6.9"/></svg><b>Take the wheel</b></button><span aria-live="polite"></span></div></div>
   </div>
 
   <div class="stop" id="experience" data-stop="stairs" data-side="right" style="--len: 300vh" role="region" aria-labelledby="experience-h">
@@ -266,6 +273,18 @@ try {
     const box = route.getBoundingClientRect(); at = [0, ...links.map(a => { const r = a.getBoundingClientRect(); return r.left + r.width / 2 - box.left; }), box.width]; move();
   };
   addEventListener('scroll', move, { passive: true }); addEventListener('resize', measure); new ResizeObserver(measure).observe(document.body); document.fonts.ready.then(measure);
+})();
+/* the music player: silent until play is pressed, and while the tab is hidden; it remembers the volume */
+(() => {
+  const box = document.querySelector('.player'), key = box.querySelector('button'), range = box.querySelector('input'), song = document.querySelector('.song'); let on = false;
+  const show = v => { on = v; box.classList.toggle('is-playing', v); key.setAttribute('aria-label', v ? 'Pause music' : 'Play music'); };
+  const level = v => { range.value = v; song.volume = range.value / 100; box.style.setProperty('--v', range.value + '%'); };
+  const play = () => song.play().catch(e => { if (e.name !== 'AbortError') show(false); });
+  level(localStorage.getItem('volume') ?? 50);
+  song.volume = .3; box.classList.toggle('no-volume', song.volume === 1); level(range.value); /* an iPhone lets only its own buttons set the volume */
+  range.addEventListener('input', () => { level(range.value); localStorage.setItem('volume', range.value); });
+  key.addEventListener('click', () => { show(!on); if (!on) return song.pause(); if (range.value === '0') level(50); play(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) song.pause(); else if (on) play(); });
 })();
 /* theme toggle: flips <html data-theme>, remembers the choice */
 (() => {
