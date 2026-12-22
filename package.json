@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "scripts": {
+    "deploy": "vercel deploy --prod --yes --scope praja-nova"
+  }
+}
