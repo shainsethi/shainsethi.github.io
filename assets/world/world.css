@@ -5,7 +5,7 @@ html:not(.is-3d) :is(.world, .world-pause, .hero__hint) { display: none; }
 .world canvas { display: block; width: 100%; height: 100%; }
 .scrim { position: absolute; inset: 0; opacity: 0; }
 .scrim--left { background: linear-gradient(90deg, var(--bg) 43%, transparent 60%); }
-.scrim--right { background: linear-gradient(-90deg, var(--bg) 43%, transparent 60%); }
+.scrim--right { background: linear-gradient(-90deg, var(--bg) 48%, transparent 63%); }
 .scrim--top { background: linear-gradient(var(--bg) calc(var(--under, 42%) - 20px), transparent calc(var(--under, 42%) + 40px)); }
 .world__labels { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; overflow: hidden; }
 .tag { position: absolute; left: 0; top: 0; width: max-content; padding: 4px 9px; border-radius: 6px; font: 500 13px/18px var(--font-mono); color: var(--ink); background: color-mix(in oklab, var(--bg) 82%, transparent); opacity: 0; transition: opacity 220ms ease; will-change: transform; }
@@ -14,6 +14,7 @@ html:not(.is-3d) :is(.world, .world-pause, .hero__hint) { display: none; }
 @media (max-width: 639px) { .tag { padding: 2px 6px; font-size: 12px; line-height: 16px; } }
 html.can-press, html.can-press body { cursor: pointer; }
 html.can-grab, html.can-grab body { cursor: grab; }
+html.is-3d body { touch-action: pan-y pinch-zoom; } /* a sideways swipe turns the view */
 html.is-grabbing, html.is-grabbing body { cursor: grabbing; user-select: none; }
 @media not ((hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)) { .hero__throw { display: none; } }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .hero__tap { display: none; } }
@@ -176,9 +177,9 @@ main, .footer { position: relative; z-index: 1; }
 @media (max-width: 1023px) and (max-height: 720px) { .is-3d .roles .more > li:not(.award) { display: none; } } /* a small phone has no room for them twice: the steps carry the same icons */
 
 
-/* the wheel of truck 118, under the city: a mouse and keyboard thing */
+/* the big buttons under a set: the wheel of truck 118 (a mouse and keyboard thing) and the on-call round */
 .drive { display: none; }
-@media screen and (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) {
   .is-3d.is-drawn .drive { position: absolute; left: 69%; bottom: 7vh; translate: -50% 0; width: max-content; display: flex; align-items: center; gap: 16px; padding: 10px; border-radius: 20px; background: var(--tray); box-shadow: 0 4px 0 var(--tray-side), 0 24px 44px -16px rgb(16 24 40 / .55); white-space: nowrap; }
   .is-3d.is-drawn .stop.is-here .drive { pointer-events: auto; animation: arrive 900ms cubic-bezier(.3, 1.5, .5, 1) 700ms backwards; }
   .drive button { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 24px 0 18px; border: 0; border-radius: 13px; background: #1f2de6; color: #fff; box-shadow: 0 5px 0 #131c9c; transform: translateY(-3px); cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease, background-color 200ms ease; }
@@ -192,29 +193,45 @@ main, .footer { position: relative; z-index: 1; }
   .drive span:empty { display: none; }
   .drive span { padding-right: 12px; font: 400 15px/24px var(--font-text); color: var(--ink); }
   .drive kbd { display: inline-block; min-width: 26px; margin-right: 4px; padding: 0 7px; border-radius: 6px; background: var(--key); color: #0b0c0e; box-shadow: 0 2px 0 var(--key-side); text-align: center; font: 500 14px/24px var(--font-mono); }
+  .is-3d.is-drawn .duty { left: 31%; }
+  .duty button:hover svg { rotate: -14deg; }
+  .duty span { display: flex; align-items: center; gap: 8px; font: 500 17px/24px var(--font-text); }
+  .duty em { min-width: 1.1em; font: 600 26px/1 var(--font-display); color: var(--accent); text-align: right; }
+  .duty i { display: flex; gap: 5px; margin-left: 8px; } .duty u { width: 15px; height: 15px; border-radius: 4px; background: #1f2de6; } .duty u.is-lost { background: color-mix(in oklab, var(--ink) 18%, var(--tray)); }
   @keyframes arrive { 0% { opacity: 0; transform: translateY(60px); } 55% { opacity: 1; transform: translateY(-14px); } 100% { transform: none; } }
 }
+@media not all and (min-width: 1024px) and (hover: hover) and (pointer: fine) { .is-3d.is-drawn .drive:not(.duty) { display: none; } }
+@media screen and (max-width: 1023px) { .is-3d.is-drawn .duty { left: 50%; bottom: 14px; flex-direction: column-reverse; gap: 8px; padding: 7px; border-radius: 16px; } .duty button { height: 46px; padding: 0 18px 0 13px; border-radius: 11px; } .duty b { font-size: 17px; } .duty svg { width: 22px; height: 22px; } .duty span { padding: 2px 8px 0; font-size: 15px; } .duty em { font-size: 21px; } }
 
-/* roles: the one the camera is on opens */
+/* roles: whose job, then which one; the one the camera is on opens and shows what came of it */
 .roles { display: grid; margin: 0; padding: 0; list-style: none; }
 .roles > li { padding-block: 11px; border-top: 1px solid var(--line-strong); }
-.roles h3 { font: 500 18px/24px var(--font-display); letter-spacing: -.01em; }
+.roles h3 { font: 400 18px/24px var(--font-text); letter-spacing: 0; }
+.roles h3 b { margin-right: 6px; font: 500 18px/24px var(--font-display); letter-spacing: -.01em; color: var(--ink); }
 .roles .when { font: 400 14px/20px var(--font-mono); color: var(--muted); }
-.roles .where { font-size: 16px; line-height: 24px; }
-.roles .did { margin-top: 4px; font-size: 16px; line-height: 23px; color: var(--muted); }
-.roles .more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.roles .where { font-size: 16px; line-height: 24px; color: var(--muted); }
+.roles .what { display: flex; align-items: flex-start; gap: 6px 22px; margin-top: 10px; }
+.roles .stat { flex: none; width: min-content; min-width: 148px; }
+.roles .stat b { display: block; font: 500 46px/42px var(--font-display); letter-spacing: -.045em; color: var(--accent); }
+.roles .stat span { display: block; margin-top: 5px; font-size: 14px; line-height: 18px; }
+.roles .did { font-size: 16px; line-height: 23px; }
+.roles .more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .roles .more img { display: block; width: 32px; height: 32px; padding: 6px; border-radius: 8px; background: #fff; }
 .roles .award { padding: 5px 12px; border-radius: 999px; font-size: 14px; line-height: 20px; border: 1px solid var(--line-strong); }
-@media (min-width: 1024px) {
-  .is-3d .roles > li { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: baseline; color: var(--muted); transition: color 250ms ease; }
-  .is-3d .roles > li > :is(.where, .did, .more) { grid-column: 1 / -1; }
-  .is-3d .roles > li:not(.is-on) > :is(.where, .did, .more) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .is-3d .roles > li.is-on { color: var(--ink); border-top-color: var(--accent); }
-  .is-3d .roles > li.is-on h3 { color: var(--accent); }
+@media screen {
+  .is-3d .roles > li { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: baseline; color: var(--muted); cursor: pointer; transition: color 250ms ease; }
+  .is-3d .roles > li > :is(.where, .what, .more) { grid-column: 1 / -1; }
+  .is-3d .roles > li:not(.is-on):hover h3 { color: var(--ink); }
+  .is-3d .roles > li.is-on { padding-block: 14px 16px; color: var(--ink); border-top-color: var(--accent); }
+  .is-3d .roles > li.is-on h3 b { display: block; font-size: 27px; line-height: 32px; letter-spacing: -.025em; color: var(--accent); }
 }
+@media screen and (min-width: 1024px) { .is-3d .roles > li:not(.is-on) > :is(.where, .what, .more) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media screen and (max-width: 1023px) { .is-3d .roles .stat { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .is-3d .roles > li { align-content: start; } .is-3d .roles > li .what { margin-top: 4px; } .is-3d .roles > li .more { margin-top: 8px; } .is-3d .roles > li h3 b { display: block; font-size: 22px; line-height: 28px; } } /* a phone has the number on the step, right under the text */
+@media screen and (max-width: 1023px) and (max-height: 720px) and (max-aspect-ratio: 6/5) { .is-3d .roles .where { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media screen and (min-width: 1024px) and (max-width: 1799px) { .is-3d .roles > li:not(.is-on) .when { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* one line for each closed role: its years are on the step */
 @media screen and (max-width: 1023px) { .is-3d .roles > li { grid-area: 1 / 1; } .is-3d .roles > li:not(.is-on) { opacity: 0; } }
 
-@media (min-width: 1024px) and (max-height: 760px) { .big b { font-size: min(9.4vw, 14vh); } #experience .big b { font-size: 72px; } .is-3d .roles > li { padding-block: 5px; } }
+@media (min-width: 1024px) and (max-height: 800px) { .big b { font-size: min(9.4vw, 14vh); } #experience .big b { font-size: 72px; } .is-3d .roles > li { padding-block: 5px; } }
 
 /* tools: the keys' names, in words */
 .tools { display: grid; gap: var(--s-4); margin: 0; }
@@ -298,6 +315,7 @@ main, .footer { position: relative; z-index: 1; }
   .nav.is-open :is(.nav__links, .nav__actions) { flex-direction: row; gap: 8px; } /* the whole menu fits without scrolling */
   .nav.is-open .nav__links .nav__item, .nav.is-open .nav__actions > * { flex: 1 1 0; min-width: 0; }
   .nav.is-open .nav__links .nav__link { height: 52px; padding: 0 8px; justify-content: center; font-size: 16px; }
+  .is-3d.is-drawn .duty { left: 52%; bottom: 8px; translate: none; flex-direction: row; } .duty span { max-width: 170px; padding: 0 8px 0 0; line-height: 20px; white-space: normal; }
 }
 @media (max-width: 1023px) and (max-height: 480px) and (min-aspect-ratio: 6/5) {
   .is-3d .stop__copy, .hero--centred .hero__c { gap: 10px; }
@@ -317,7 +335,7 @@ main, .footer { position: relative; z-index: 1; }
 @media (min-width: 1600px) {
   :root { --container: min(84vw, 2080px); }
   .scrim--left { background: linear-gradient(90deg, var(--bg) 37%, transparent 53%); }
-  .scrim--right { background: linear-gradient(-90deg, var(--bg) 37%, transparent 53%); }
+  .scrim--right { background: linear-gradient(-90deg, var(--bg) 43%, transparent 58%); }
   .is-3d .stop__copy { width: min(28vw, 700px); max-width: none; }
   .is-3d #contact .stop__copy { width: 100%; max-width: 1200px; }
   .stop h2 { font-size: clamp(48px, min(2.8vw, 5.4vh), 68px); }
@@ -335,7 +353,8 @@ main, .footer { position: relative; z-index: 1; }
   :is(.hero, #contact) .btn { height: 54px; padding-inline: 26px; font-size: 18px; }
   .hero--centred .hero__lead { max-width: 760px; font-size: clamp(20px, 1vw, 24px); line-height: 1.45; }
   .how { gap: 20px; } .how dt { font-size: 16px; } .how dt b { font-size: 21px; } .how dd { font-size: 20px; line-height: 29px; }
-  .roles h3 { font-size: 21px; } .roles .when { font-size: 16px; } .roles :is(.where, .did) { font-size: 18px; line-height: 26px; }
+  .roles :is(h3, h3 b) { font-size: clamp(17px, .9vw, 21px); } .roles .when { font-size: clamp(14px, .68vw, 16px); } .roles .where { font-size: 17px; line-height: 25px; } .roles .did { font-size: 18px; line-height: 26px; }
+  .roles .stat { min-width: clamp(148px, 9vw, 200px); } .roles .stat b { font-size: 56px; line-height: 50px; } .roles .stat span { font-size: 16px; line-height: 20px; }
   .tools dt { font-size: 16px; line-height: 24px; } .tools dd { font-size: 20px; line-height: 31px; }
   .tag { font-size: 16px; }
 }
