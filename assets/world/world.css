@@ -278,6 +278,7 @@ main, .footer { position: relative; z-index: 1; }
 
 /* dark theme */
 :root[data-theme="dark"] { color-scheme: dark; --p-bg: #0f1114; --p-surface: #181b20; --p-ink: #eef0f3; --p-muted: #9aa1ab; --p-accent: #7d95ff; --p-accent-ink: #0b0c0e; --p-action: #2f3cf0; --p-action-ink: #ffffff; --p-inv-bg: #050608; --p-inv-surface: #111316; }
+@media print { :root[data-theme="dark"] { color-scheme: light; --p-bg: #ffffff; --p-surface: #eef1f8; --p-ink: #0b0c0e; --p-muted: #4a5a8c; --p-accent: #1f2de6; } .btn { background: none !important; color: #0b0c0e !important; } } /* paper is white at night too, and has no buttons */
 @media (prefers-reduced-motion: reduce) { .world, .tag, .roles > li, .is-3d.is-drawn :is(.stop__pin, .hero > .wrap) { transition: none; } }
 
 /* phones, held upright: the words stay short so the set has the rest of the screen */
@@ -374,4 +375,4 @@ main, .footer { position: relative; z-index: 1; }
 .is-3d.is-drawn .footer .foot ul:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* GitHub, LinkedIn and Resume are the keys above it; the links stay for the keyboard and for screen readers */
 .is-3d .footer:not(:focus-within) { background: none; }
 :root { --work: #f2dcd8; --systems: #cfe5ec; --fleet: #d2e7d7; --experience: #f1dae5; --stack: #dfd9f1; --contact: #d3ddf1; } /* softer paper: landing is no brighter than the valley */
-.is-3d.is-drawn #migration { --accent: #b3231a; } [data-theme="dark"].is-3d.is-drawn #migration { --accent: #ff8a7d; }
+.is-3d.is-drawn #migration { --accent: #b3231a; } @media screen { [data-theme="dark"].is-3d.is-drawn #migration { --accent: #ff8a7d; } }
