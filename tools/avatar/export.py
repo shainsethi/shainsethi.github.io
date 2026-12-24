@@ -2,17 +2,18 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *; import json
 out = sys.argv[-1]; J = json.load(open(out + '/joints.json')); S, E, Wr, Kn = (np.array(J[k]) for k in 'SEWK'); sc = bpy.context.scene; ob = {o.name: o for o in sc.objects if o.type == 'MESH'}
-BOARD = ('deck', 'ply', 'strip', 'trucks', 'wheels', 'hubs'); nameof = lambda o: o.name.split('.')[0]
+BOARD = (); nameof = lambda o: o.name.split('.')[0]
 # shading: how much sky each point sees
 w = bpy.data.worlds.new('ao'); sc.world = w; w.light_settings.distance = .32; sc.render.engine = 'CYCLES'; sc.cycles.samples = 40; bpy.ops.object.select_all(action='DESELECT')
 for n, o in ob.items():
     if nameof(o) == 'eye' or nameof(o) in ('shine', 'strip'): continue
     o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = o.data.color_attributes['AO']; o.select_set(True); bpy.context.view_layer.objects.active = o
-for n in BOARD: ob[n].hide_render = True; ob[n].select_set(False)
-bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
-for n, o in ob.items(): o.select_set(nameof(o) in BOARD and n != 'strip'); o.hide_render = nameof(o) not in BOARD
-bpy.context.view_layer.objects.active = ob['deck']; bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
-deep = {'skin': (.52, .27, .21), 'hand': (.52, .27, .21), 'cream': (.42, .33, .28), 'hair': (.35, .33, .36)}
+MASK = ('mask',); FACE = ('head', 'locks', 'cap', 'brows', 'eye', 'shine')
+def light(which, without):
+    for n, o in ob.items(): o.hide_render = nameof(o) in without; o.select_set(which(nameof(o)) and 'AO' in o.data.color_attributes)
+    bpy.context.view_layer.objects.active = next(o for o in ob.values() if o.select_get()); bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+light(lambda n: n in MASK, FACE); light(lambda n: n not in MASK, MASK)
+deep = {'suit': (.46, .42, .5), 'mask': (.5, .44, .5), 'skin': (.52, .27, .21), 'hand': (.52, .27, .21), 'cream': (.42, .33, .28), 'hair': (.35, .33, .36)}
 for n, o in ob.items():
     if 'AO' not in o.data.color_attributes: continue
     at = o.data.color_attributes['AO']; c = np.zeros(len(at.data) * 4, np.float32); at.data.foreach_get('color', c); c = c.reshape(-1, 4); v = np.clip(c[:, :1] * 1.12, 0, 1); lo = np.array(deep.get(o.data.materials[0].name, (.3, .3, .36)), np.float32); c[:, :3] = lo + (1 - lo) * v ** 1.15; c[:, 3] = 1; at.data.foreach_set('color', c.ravel())
@@ -24,11 +25,11 @@ ar = bpy.data.objects.new('rig', bpy.data.armatures.new('rig')); sc.collection.o
 for n, (h, p) in B.items(): b = ar.data.edit_bones.new(n); b.head = h; b.tail = (h[0], h[1], h[2] + .1); b.roll = 0; b.parent = ar.data.edit_bones[p] if p else None
 bpy.ops.object.mode_set(mode='OBJECT')
 def spine(z): a, b = ss(1.02, 1.2, z), ss(1.3, 1.5, z); return {'hips': 1 - a, 'spine': a * (1 - b), 'chest': a * b}
-def core(P): w = lut(P[:, 2], [.95, 1.3, 1.5, 1.7, 1.84], [.28, .30, .325, .33, .2]); d = lut(P[:, 2], [.95, 1.5, 1.84], [.2, .22, .16]); q = np.sqrt((P[:, 0] / w) ** 2 + (P[:, 1] / d) ** 2); return (q - 1) * np.minimum(w, d)
+def core(P): w = lut(P[:, 2], [.95, 1.2, 1.48, 1.62, 1.72, 1.84], [.262, .226, .30, .30, .26, .15]); d = lut(P[:, 2], [.95, 1.2, 1.5, 1.84], [.19, .165, .208, .14]); q = np.sqrt((P[:, 0] / w) ** 2 + (P[:, 1] / d) ** 2); return (q - 1) * np.minimum(w, d)
 def weights(o, P):
     n, k = nameof(o), None; x, y, z = P.T; one = np.ones(len(P)); side = 'L' if P[:, 0].mean() > 0 else 'R'
     if n in ('eye', 'shine', 'locks', 'cap', 'brows', 'cups', 'pads', 'rings', 'band'): return {'head': one}
-    if n == 'head': a = ss(1.85, 1.98, z + .6 * np.maximum(0, -.2 - y)); return {'chest': (1 - a) ** 2, 'neck': 2 * a * (1 - a), 'head': a * a}
+    if n in ('head', 'mask'): a = ss(1.85, 1.98, z + .6 * np.maximum(0, -.2 - y)); return {'chest': (1 - a) ** 2, 'neck': 2 * a * (1 - a), 'head': a * a}
     if n == 'hand': return {'hand' + side: one}
     if n == 'cuff': return {'armL' + side: one}
     if n in ('sole', 'upper', 'tabs', 'laces'): return {'foot' + side: one}
@@ -37,8 +38,8 @@ def weights(o, P):
         for k, m in (('L', l), ('R', 1 - l)): r['legU' + k] = a * m * (1 - kn); r['legL' + k] = a * m * kn
         return r
     r = spine(z)
-    if n in ('jacket', 'stripes'):
-        q = np.stack([np.abs(x), y, z], 1); dA = np.minimum(cone(q, S, E, .13), cone(q, E, Wr, .12)); a = ss(-.05, .07, core(q) - dA) * ss(.22, .36, np.abs(x)); d = (Wr - E) / np.linalg.norm(Wr - E); el = ss(-.08, .08, (q - E.astype(np.float32)) @ d.astype(np.float32))
+    if n == 'jacket':
+        q = np.stack([np.abs(x), y, z], 1); dA = np.minimum(cone(q, S, E, .135), cone(q, E, Wr, .115)); a = ss(-.05, .07, core(q) - dA) * ss(.22, .36, np.abs(x)); d = (Wr - E) / np.linalg.norm(Wr - E); el = ss(-.08, .08, (q - E.astype(np.float32)) @ d.astype(np.float32))
         r = {k: v * (1 - a) for k, v in r.items()}
         for k, m in (('L', x > 0), ('R', x <= 0)): r['armU' + k] = a * m * (1 - el); r['armL' + k] = a * m * el
     return r

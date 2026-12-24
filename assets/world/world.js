@@ -27,26 +27,32 @@ T.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 #endif`;
 const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
 renderer.debug.checkShaderErrors = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
-const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 1, 260), GAP = 64;
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 1, 260), GAP = 64; camera.layers.enable(1);
 const env = new T.PMREMGenerator(renderer); scene.environment = env.fromScene(new T.RoomEnvironment(), 0.04).texture; env.dispose();
 scene.fog = new T.Fog(0xffffff, 40, 90);
 
 /* ------------------------------------------------------------------ colour: every set has its own palette, by theme; C holds the one in use */
-const OLD = { sunlit: '#ffffff', bounce: '#b9c2d4', shadow: '#1a2466', grid: 1, glow: 0, lamp: 0, shade: 0, soft: 5, depth: 1, sunX: 11, sunY: 30, sunZ: 15 };
-const themes = {
-  light: { ...OLD, page: '#eef0f3', block: '#fbfcfe', plate: '#c9cfdb', grey: '#aeb6c4', line: '#8f97a6', accent: '#1f2de6', path: '#1f2de6', amber: '#e08a00', sun: 1.75, sky: 0.62, env: 0.2, rim: 0.08 },
-  dark: { ...OLD, page: '#0f1114', block: '#dfe3ec', plate: '#262b34', grey: '#4d5563', line: '#58606e', accent: '#3d4dff', path: '#3d4dff', amber: '#ffab2e', sun: 1.6, sky: 0.4, env: 0.18, rim: 0.3 },
-};
-/* the sets with the clean look: he sits on the page's own words and the world lies over the page. By day the floor is the page (grid 0) and keys only rise under the board;
-   by night the keys stay and light shines up between them (glow). page may name a colour of the stylesheet, so the page and the world cannot disagree */
-const DAY = { sunlit: '#fff6ea', bounce: '#cfd3ea', plate: '#d3d8e8', grey: '#dfe2ec', line: '#a9b1c8', block: '#ffffff', accent: '#2433f0', path: '#2433f0', amber: '#ff9a1f', sky: 0.7, env: 0.36, grid: 0, shade: 0.16, soft: 9, depth: 0.8, sunX: -13, sunY: 22, sunZ: 12 };
-const NIGHT = { sunlit: '#fff6ea', bounce: '#c8cbe0', plate: '#1a1d31', grey: '#2a2e4a', line: '#59628f', block: '#dfe4ff', accent: '#4a5bff', path: '#4a5bff', amber: '#ffab2b', sun: 0.9, sky: 0.3, env: 0.2, glow: 1, lamp: 90, sunX: -13, sunY: 22, sunZ: 12 };
+/* By day the floor is the page itself with soft shadows (grid 0) and keys only rise under the board; by night the keys stay and light shines up between them (glow). page may name a colour of the stylesheet, so the page and the world cannot disagree */
+const DAY = { page: '#e2ebff', sunlit: '#fff4e4', bounce: '#d6e1ff', shadow: '#1a2a9c', plate: '#bccbff', grey: '#cedaff', line: '#8aa0ea', block: '#ffffff', accent: '#2433f0', path: '#2433f0', amber: '#ff9a1f', sun: 1.75, sky: 0.7, env: 0.36, rim: 0.08, glow: 0, lamp: 0, shade: 0.16, soft: 9, depth: 0.8, sunX: -13, sunY: 22, sunZ: 12 };
+const NIGHT = { ...DAY, sunlit: '#fff6ea', shadow: '#010206', page: '#0f1114', bounce: '#c8cbe0', plate: '#1a1d31', grey: '#2a2e4a', line: '#59628f', block: '#dfe4ff', accent: '#4a5bff', path: '#4a5bff', amber: '#ffab2b', sun: 0.9, sky: 0.3, env: 0.2, rim: 0.3, glow: 1, lamp: 90, shade: 0.42, soft: 5, depth: 1 };
+const WEST = { sunX: 13 }; // the text is on the right, so the shadows fall the other way
 const LOOKS = {
-  light: { platform: DAY, migration: { ...DAY, page: '--work', bounce: '#5a68ff', plate: '#3b49f7', grey: '#3f4df8', line: '#93a0ff', accent: '#ffab2b', path: '#8d98ff', amber: '#ffab2b', shadow: '#060a5e', sun: 2, sky: 0.85, env: 0.38, shade: 0.34, rim: 0.16 } },
-  dark: { platform: NIGHT, migration: { ...NIGHT, page: '--work', plate: '#232b8f', grey: '#38429c', line: '#6d78e0', accent: '#ffab2b', path: '#6f7dff' } },
+  light: { base: DAY,
+    migration: { page: '--work', bounce: '#ffd9d3', shadow: '#7a1f2c', plate: '#ff7566', grey: '#ffb5aa', line: '#ff9a8c', accent: '#f0443a', path: '#f0443a', amber: '#f0443a' },
+    layers: { ...WEST, page: '--systems', bounce: '#c9ecf3', shadow: '#0b4a63', plate: '#a5dcea', grey: '#c6ebf3', line: '#58b4cc', accent: '#0a93b8', path: '#0a93b8' },
+    city: { page: '--fleet', bounce: '#d3f0d9', shadow: '#1d4a3a', plate: '#8fd49b', grey: '#a9e2b0', line: '#c9d3df', block: '#ffffff', accent: '#2433f0', path: '#2f9e58', amber: '#ff5a4f', sun: 1.7, sky: 0.65, env: 0.3, shade: 0.2 },
+    stairs: { ...WEST, page: '--experience', bounce: '#ffdcec', shadow: '#6b1846', plate: '#ffc3dd', grey: '#ffd6e8', line: '#f295c0', block: '#fff8fb', accent: '#d42374', path: '#d42374', sun: 1.45, shade: 0.2 },
+    keyboard: { page: '--stack', bounce: '#ddd2ff', shadow: '#2c1470', plate: '#6a35f0', grey: '#ffffff', line: '#a48cf5', accent: '#6a35f0', path: '#6a35f0' },
+    enterKey: { page: '--contact', plate: '#2f3df2', grey: '#5a68ff', line: '#8d98ff', accent: '#2fdcab', amber: '#2fdcab' } },
+  dark: { base: NIGHT,
+    migration: { page: '--work', plate: '#4a2126', grey: '#5c2c31', line: '#a85a58', accent: '#ff7a6b', path: '#ff6a5c', amber: '#ff7a6b' },
+    layers: { ...WEST, page: '--systems', plate: '#123340', grey: '#1b4656', line: '#3d8fa8', accent: '#1fb5dc', path: '#1fa9d0' },
+    city: { page: '--fleet', bounce: '#a8d8b8', plate: '#1d4a35', grey: '#256045', line: '#39445c', block: '#dfe4ff', accent: '#4a5bff', path: '#35b56a', amber: '#ff6b61' },
+    stairs: { ...WEST, page: '--experience', plate: '#3d1a30', grey: '#5a2646', line: '#a8527e', accent: '#e8458f', path: '#e0408a' },
+    keyboard: { page: '--stack', plate: '#221748', grey: '#31245f', line: '#7a62d8', accent: '#8a63ff', path: '#7c55f5' },
+    enterKey: { page: '--contact', plate: '#2a34a8', grey: '#3d49b8', line: '#6d78e0', accent: '#5ff0c4', amber: '#5ff0c4', path: '#5b6bff' } },
 };
-const clean = stops.map(el => el.dataset.stop in LOOKS.light);
-const HUES = ['page', 'block', 'plate', 'grey', 'line', 'accent', 'path', 'amber', 'sunlit', 'bounce', 'shadow'], LEVELS = ['sun', 'sky', 'env', 'rim', 'grid', 'glow', 'lamp', 'shade', 'soft', 'depth', 'sunX', 'sunY', 'sunZ'];
+const HUES = ['page', 'block', 'plate', 'grey', 'line', 'accent', 'path', 'amber', 'sunlit', 'bounce', 'shadow'], LEVELS = ['sun', 'sky', 'env', 'rim', 'glow', 'lamp', 'shade', 'soft', 'depth', 'sunX', 'sunY', 'sunZ'];
 const C = Object.fromEntries(HUES.map(k => [k, new T.Color()])), tone = {}; let palettes = [], used = null, making = -1; // making: the set being built, whose palette its parts keep
 const palette = j => palettes[j < 0 ? stops.length : j], use = j => { if (used === j) return; used = j; for (const k of HUES) C[k].copy(palette(j)[k]); };
 const between = (i, n, k) => { used = null; for (const h of HUES) C[h].copy(palette(i)[h]).lerp(palette(n)[h], k); for (const f of LEVELS) tone[f] = mix(palette(i)[f], palette(n)[f], k); };
@@ -61,11 +67,11 @@ const light = c => { // after between()
 };
 
 const mats = [];
-const mat = key => { const j = making, old = mats.find(m => m.userData.j === j && m.userData.key === key); if (old) return old; const m = new T.MeshStandardMaterial({ color: C[key], roughness: clean[j] ? 0.38 : 0.5 }); m.userData = { j, key }; mats.push(m); return m; };
+const mat = key => { const j = making, old = mats.find(m => m.userData.j === j && m.userData.key === key); if (old) return old; const m = new T.MeshStandardMaterial({ color: C[key], roughness: 0.38 }); m.userData = { j, key }; mats.push(m); return m; };
 const painters = { all: [], push(f) { this.all.push([making, f]); } }; // run after a theme change, each with the palette of its set
 function theme() {
   const mode = html.dataset.theme === 'dark' ? 'dark' : 'light', css = getComputedStyle(html);
-  palettes = [...stops.map(el => ({ ...themes[mode], ...LOOKS[mode][el.dataset.stop] })), themes[mode]].map(q => { const page = q.page.startsWith('--') ? css.getPropertyValue(q.page).trim() : q.page, out = { ...q, paper: page }; for (const k of HUES) out[k] = new T.Color(k === 'page' ? page : q[k]); return out; });
+  palettes = [...stops.map(el => el.dataset.stop), 'base'].map(k => ({ ...LOOKS[mode].base, ...LOOKS[mode][k] })).map(q => { const page = q.page.startsWith('--') ? css.getPropertyValue(q.page).trim() : q.page, out = { ...q, paper: page }; for (const k of HUES) out[k] = new T.Color(k === 'page' ? page : q[k]); return out; });
   used = null; for (const m of mats) { use(m.userData.j); m.color.copy(C[m.userData.key]); }
   for (const [j, f] of painters.all) { use(j); f(); }
 }
@@ -85,7 +91,7 @@ const box = (w, h, d, r = 0.08, taper = 1) => {
 /* a block with its own material, so it can light up: .on is the target, .glow follows it */
 const lit = [];
 const block = (parent, geo, x, y, z, from = 'block') => {
-  const m = put(parent, geo, new T.MeshStandardMaterial({ roughness: clean[making] ? 0.36 : 0.45 }), x, y, z);
+  const m = put(parent, geo, new T.MeshStandardMaterial({ roughness: 0.36 }), x, y, z);
   m.userData = { on: 0, glow: 0, from, y, j: making }; lit.push(m); return m;
 };
 const textures = [], uploads = new Set();
@@ -217,16 +223,14 @@ function platform() {
     const [code, name] = names[i];
     const text = word(m, code, 0.7, 0.42, 0.86, () => '#ffffff', 0.78); (text.userData.tint = () => text.material.color.set(m.userData.on ? '#ffffff' : '#0b0c0e'))(); // white in the texture, so nothing is painted again when it lights up
     m.userData.name = name; m.userData.click = () => send(m); services.push(m); s.picks.push(m);
-    label(s, name, () => tmp.copy(m.position).setY(m.position.y + 1.6), { key: true, show: () => hovered === m || (m.userData.on && !(hovered && hovered.userData.name)) });
   }
   const db = [0, 1, 2].map(i => block(g, new T.CylinderGeometry(1.15, 1.15, 0.56, 48).translate(0, 0.28, 0), 7.6, i * 0.64, 0));
   logo(db[2], 'postgres', 1.15, 0.56);
   wire(g, -7.65, -5.85); wire(g, -3.95, -2.35); wire(g, 4.95, 6.45);
   const above = (m, y) => () => tmp.copy(m.position).setY(m.position.y + y);
-  label(s, 'Next.js', above(next, 1.7), { show: () => hovered === next }); label(s, 'API Gateway', () => tall ? tmp.set(-6, 0, 1.9) : above(gate, 1.7)(), { show: () => hovered === gate }); label(s, 'PostgreSQL', () => tall ? above(db[2], 1.62)() : tmp.set(9.65, 0.75, 0.9), { show: () => db.includes(hovered) });
   s.seat = () => { const m = tall ? gate : db[2], o = m.userData.body; return o.state === 'home' ? { x: m.position.x, y: m.position.y + o.h, z: m.position.z, r: o.r, sit: 1 } : null; }; // where Shain sits, while it stands there
-  s.words = { el: document.querySelector('#hero-h'), along: 0.905, down: 0.3, size: 1.12, turn: -0.15 };
-  s.act = { node: () => s.words.tall ? trip.perch(0) : s.seat(), goal: () => 0, ready: () => !!s.words.tall || !!s.seat(), cloud: [2.75, -0.45], board: 'park', says: innerWidth < 1024 ? ['Scroll', 'with me'] : ['Scroll, I\u2019ll', 'show you around'] };
+  s.words = { el: document.querySelector('#hero-h'), along: 0.905, down: 0.3, size: 1.12, turn: -0.55 };
+  s.act = { node: () => s.words.tall ? trip.perch(0) : s.seat(), goal: () => 0, ready: () => !!s.words.tall || !!s.seat(), cloud: [3.1, 0], from: 1, says: innerWidth < 1024 ? ['Scroll', 'with me'] : ['Scroll, I\u2019ll', 'show you around'] };
   /* loose blocks in the free corners, one small stack among them; u is to the right on the screen, v towards the reader. A small screen has no room for them */
   const extra = innerWidth < 1024 ? [] : [[-13, 1, 1.05, 'accent'], [-11.4, -1.4, 0.6], [-10.4, 0.3, 0.75, 'grey'], [-14.6, 3.2, 0.55], [-8.6, -2.6, 0.5, 'accent'], [9.6, 2.6, 0.95], [10.6, 2.6, 0.95, 'grey'], [10.1, 2.6, 0.95, 'accent', 0.95], [12.8, 1, 0.6], [12.2, -1.2, 0.8, 'accent'], [7.4, 1.6, 0.5, 'grey'], [14.4, 2.4, 0.5]]
     .map(([u, v, size, from, y = 0]) => { const m = block(g, box(size, size, size, 0.1 * size + 0.03), 0.91 * u - 0.41 * v, y, 0.41 * u + 0.91 * v, from); m.rotation.y = 0; return m; });
@@ -275,6 +279,8 @@ const PICTURES = [
   ['..X..X..', '..X..X..', '........', '.X....X.', '..XXXX..'],
 ];
 function migration() {
+  const nth = stops.findIndex(e => e.dataset.stop === 'migration');
+  let struck = -9;
   const s = newSet(), g = s.group, N = 40, mouse = matchMedia('(hover: hover) and (pointer: fine)').matches, side = V(1, 0, 0), foot = V(0, 0, 0);
   put(g, box(10.8, 4.9, 0.18, 0.08), mat('plate'), 7.6, 0, -0.75);
   const gate = [-1.5, 1.5].map(z => block(g, box(0.5, 3.5, 0.5, 0.1), -1, 0, z));
@@ -295,7 +301,7 @@ function migration() {
   const cube = block(g, box(0.9, 0.9, 0.9, 0.13), 8, 0, 4.6, 'accent'); cube.userData.toy = { r: 0.5, time: 1 };
   for (const m of [...gate, ok]) m.userData.toy = { fixed: true };
   let clock = 0, run = null, press = 0, full = 0, count = 0, approved = false; // run: a press on the key turns the camera to the wall
-  const wave = (x, z) => keys.wave(x + g.position.x, z);
+  const wave = (x, z) => pond.wave(x + g.position.x, z);
   const set = (o, at, turn, state) => { o.state = state; o.c.copy(at); o.home.copy(at); o.m.quaternion.copy(turn); o.v.set(0, 0, 0); o.tall = state === 'slot' ? o.h : o.lie ? o.d : o.h; o.was = true; };
   /* what the wall does to things: a thrown card takes the nearest free place, the cube knocks cards off */
   const bump = (o, z0) => {
@@ -319,21 +325,22 @@ function migration() {
     if (some) wave(x, 0);
   };
   const crash = quiet => {
-    s.hit = true; wave(-9.4, 0); if (!quiet) trip.crash(); set(ball, V(-10.3, 0.46, 0), upright, 'loose'); ball.home.set(8, 0.45, 4.6); ball.age = 1.5; ball.v.set(17, 3, 1.5); play.roll(ball);
+    s.hit = true; wave(-9.4, 0); set(ball, V(-10.3, 0.46, 0), upright, 'loose'); ball.home.set(8, 0.45, 4.6); ball.age = 1.5; ball.v.set(17, 3, 1.5); play.roll(ball);
     for (const o of cards) { o.state = 'loose'; o.age = 0; o.flung = false; o.m.userData.glow = 0.8; o.v.set(1 + rnd() * 6.5, 3 + rnd() * 6.5, o.c.z * 1.5 + rnd() * 9 - 4.5); o.spin.set(rnd() * 16 - 8, rnd() * 16 - 8, rnd() * 16 - 8); }
   };
   const stack = now => { s.hit = approved = false; run = null; set(ball, V(0, 0, 400), upright, 'slot'); for (const o of cards) { o.want = false; if (now) set(o, o.stack, o.lean, 'home'); else play.send(o, o.stack, o.lean, 'home', 0, 0.6); } };
   const up = (o, wait) => { if (o.state === 'slot' || o.state === 'held' || (o.state === 'back' && o.then === 'slot')) return; if (o.state === 'home' && o.c.x < -1.5) { o.spot.copy(o.c); o.rest.copy(o.m.quaternion); } play.send(o, seat(o.slot), upright, 'slot', wait, 1.1); };
   s.enter = (p, coming) => {
-    stack(true); if (coming) return;
+    there = -1; due = 0; stack(true); if (coming) return;
     crash(true); if (!still) for (let n = 0; n < 150; n++) play.move(0.017);
     set(ball, V(8, 0.45, 4.6), upright, 'home'); approved = p > 0.74;
     for (const o of cards) { o.want = still || p > o.after; if (o.want) set(o, seat(o.slot), upright, 'slot'); if (still) Object.assign(o.m.userData, { from: 'block', on: +(PICTURES[0][4 - Math.floor(o.slot / 8)][o.slot % 8] === 'X') }); } play.move(0.001);
   };
-  /* he crashes, gets up, walks through the gate and jumps onto the 40 of the text to watch. Where the words leave no room for him he climbs the gate instead */
-  s.words = { el: stops[1].querySelector('.big b'), along: 0.74, down: 0.27, turn: 0.15 };
-  const got = V(0, 0, 0), beam = { x: -1, z: 1.84 };
-  s.act = { got, board: 'run', goal: () => 5, first: () => 0, node: id => [{ x: got.x, y: 0, z: got.z }, { x: -3, y: 0, z: 0 }, { x: 0.6, y: 0, z: 0.2 }, { x: -0.7, y: 0, z: 2.9 }, { x: -1, y: 4.1, z: 0.9, edge: beam }, s.words.tall ? trip.perch(1) : { x: -1, y: 4.1, z: 1.68, sit: 1 }][id], next: (cur, g) => cur === 3 && s.words.tall ? 5 : cur === 0 && got.x > -1.6 ? got.z > 2.5 ? 3 : 2 : cur + Math.sign(g - cur) };
+  /* he comes in feet first and the tables fly; then he swings up onto the gate and points every table through it. The last ten wait for a person: he jumps on the key */
+  let there = -1, due = 0, yay = 0; let mark = null; const flies = o => o?.state === 'back' && o.age > 0 && o.then === 'slot', spot_ = V(0, 0, 0); // mark: the table he shows the way, right hand to left hand
+  s.act = { first: p => p > 0.7 ? 2 : 0, goal: p => p > 0.72 || run !== null ? 2 : 1, next: (cur, g) => g, land: id => { there = id; if (id === 2) { press = 1; wave(1.1, 3.1); } },
+    node: id => [{ x: -4.4, y: 0, z: 0.2 }, { x: -1, y: 4.1, z: 1.6, sit: 1, turn: 0.35 }, { x: 1.1, y: 0.7 + ok.position.y, z: 3.1, hop: 1, drop: 1, cheer: yay }][id],
+    point: () => { if (!flies(mark)) mark = cards.filter(flies).sort((a, b) => a.age - b.age)[0]; return there === 1 && mark && spot_.set(-1 + (mark.c.x + 1) * 1.3 + g.position.x, Math.max(mark.c.y, 5.2 + Math.abs(mark.c.x + 1) * 0.12), mark.c.z + 2.6); } };
   s.arrive = x => { if (!s.hit && x > -10.3) crash(); else if (s.hit && x < -12.5) stack(false); };
   ok.userData.click = () => { if (still) return; if (!s.hit) crash(); run ??= 0; press = 1; [...cards].sort((a, b) => a.slot - b.slot).forEach((o, i) => up(o, 0.2 + i * 0.03)); };
   /* a click or a tap: a card on the floor flies to the wall, a card on the wall drops, the cube flies at the wall */
@@ -349,20 +356,20 @@ function migration() {
     const eye = camera.position, ex = eye.x - g.position.x, ax = to.x + o.v.x * 0.1, ay = to.y + o.v.y * 0.1, az = to.z + o.v.z * 0.1, k = (-0.5 - eye.z) / (az - eye.z), x = ex + (ax - ex) * k, y = eye.y + (ay - eye.y) * k;
     if (x > 1 && x < 14.2 && y > 0.2) fling(o, clamp(x, 2.8, 12.4), clamp(y, 0.5, 4.5), clamp(9 / speed, 0.2, 0.45));
   }; s.picks = still ? [] : [ok, cube, ...tables];
-  label(s, mouse && !still ? 'Legacy tables: grab one and throw it' : 'Legacy tables', V(-6.6, 3.4, 0), { show: p => p < 0.55 && s.hit && run === null }); label(s, 'LangGraph pipeline', V(1.1, 3.1, 0), { show: p => sunk < 0.1 && !(tall && p > 0.6) });
-  label(s, 'Approve the mapping', V(1.1, 1.6, 3.1), { key: true }); const total = label(s, '40-table schema', V(7.6, 5.6, -0.6), { show: p => p > 0.3 || run !== null });
+  label(s, mouse && !still ? 'Legacy tables: grab one and throw it' : 'Legacy tables', V(-6.6, 3.4, 0), { show: p => p < 0.55 && s.hit && run === null }); label(s, 'LangGraph pipeline', V(-1, 0.4, 2.7), { show: p => sunk < 0.1 && !(tall && p > 0.6) });
+  label(s, 'Approve the mapping', V(1.1, 1.6, 3.1), { key: true, show: p => p < 0.68 && run === null }); const total = label(s, 'New schema', V(7.6, 5.6, -0.6), { show: p => p > 0.3 || run !== null });
   if (!still) label(s, mouse ? 'Throw me at the wall' : 'Tap me', () => tmp.copy(ball.c).setY(ball.c.y + 1.1), { key: true, show: p => (p > 0.8 || run !== null) && count > 11 && ball.state === 'home' });
-  s.view = q => { const p = Math.max(q, run === null ? 0 : ease(run)); return { x: mix(-4.8, 3.9, ease(p)), y: mix(2, 2.4, p), z: 0, az: mix(-30, -12, p), el: mix(26, 17, p), w: mix(14.6, 18.4, ease(p)), h: 8.6 }; };
+  s.view = q => { const p = Math.max(q, run === null ? 0 : ease(run)); return { x: mix(tall ? -4.8 : -6.2, 3.9, ease(p)), y: mix(2, 2.4, p), z: 0, az: mix(-30, -12, p), el: mix(26, 17, p), w: mix(14.6, 18.4, ease(p)), h: 8.6 }; };
   s.update = ({ p, a: near, dt }) => {
-    if (still) return; clock += dt; if (near === 1 && !s.hit) crash();
+    if (still) return; clock += dt; if (near === 1 && !s.hit && trip.landed(nth)) { crash(); struck = clock; }
     if (run !== null) run = Math.min(1, run + dt / 1.6);
-    else if (near === 1) {
-      if (p > 0.74 !== approved) { approved = !approved; if (approved) press = 1; }
-      let n = 0; for (const o of cards) { const want = p > o.after; if (want === o.want) continue; o.want = want; if (want) up(o, n++ * 0.03 + (o.after > 0.75 ? 0.15 : 0)); else if (o.state === 'slot' || o.state === 'back') play.send(o, o.spot, o.rest, 'home', n++ * 0.02, 0.9); }
+    else if (near === 1 && s.hit && clock - struck > 0.7) { // he kicks them first, then they find their places
+      due = p > 0.74 ? due + dt : 0; const yes = due > 0 && (there === 2 || due > 1.6); if (yes !== approved) { approved = yes; if (yes) press = 1; }
+      let n = 0; for (const o of cards) { const want = p > o.after && (o.after < 0.75 || approved); if (want === o.want) continue; o.want = want; if (want) up(o, n++ * 0.03 + (o.after > 0.75 ? 0.15 : 0)); else if (o.state === 'slot' || o.state === 'back') play.send(o, o.spot, o.rest, 'home', n++ * 0.02, 0.9); }
     }
     play.move(dt);
     press = Math.max(0, press - dt * 2.4); ok.position.y = -0.24 * Math.max(Math.sin(Math.PI * press), hovered === ok ? 0.5 : 0);
-    const seated = cards.filter(o => o.state === 'slot').length; if (seated !== count) { count = seated; total.el.textContent = count === N ? '40-table schema' : `${count} of 40 tables`; }
+    const seated = cards.filter(o => o.state === 'slot').length; if (seated !== count) { count = seated; total.el.textContent = count === N ? 'New schema' : `${count} ${count === 1 ? 'table' : 'tables'} mapped`; }
     full = count === N ? full + dt : 0; const picture = full > 0.8 ? PICTURES[Math.floor((full - 0.8) / 2.8) % PICTURES.length] : null; let through = false;
     for (const o of cards) {
       const u = o.m.userData, flying = o.state === 'back' && o.age > 0; through ||= flying;
@@ -372,7 +379,7 @@ function migration() {
       o.m.quaternion.setFromAxisAngle(side, k < 1 ? angle : 0); o.m.position.copy(o.c).sub(foot.set(0, o.h / 2, 0).applyQuaternion(o.m.quaternion)); o.m.position.z += Math.sin(angle) * 0.35;
     }
     gate.forEach(m => { m.userData.on = +(s.step === 1 || through); });
-    const down = full > 0.5 && s.words.tall; sunk = damp(sunk, +down, down ? 2.5 : 9, dt); for (const m of [...gate, lintel]) m.position.y = (m === lintel ? 3.5 : 0) - 4.4 * sunk;
+    yay = damp(yay, +(full > 0.3 && full < 4), 7, dt); const down = full > 0.5 && there !== 1; sunk = damp(sunk, +down, down ? 2.5 : 9, dt); for (const m of [...gate, lintel]) m.position.y = (m === lintel ? 3.5 : 0) - 4.4 * sunk;
     if (tall || flat) return; const on = y => { ray.setFromCamera(point.set((W >= 1600 ? 0.41 : 0.45) * 2 - 1, y), camera); const { origin: o, direction: d } = ray.ray; return { x: o.x - o.y / d.y * d.x - g.position.x, z: o.z - o.y / d.y * d.z }; }, A = on(-0.9), B = on(-0.2); shore.b = (B.x - A.x) / (B.z - A.z); shore.a = A.x - shore.b * A.z;
     if (near === 1 && s.hit) for (const o of cards) if (o.state === 'home' && o.c.x < shore.a + shore.b * o.c.z) { play.wake(o); o.v.set(3 + rnd() * 2.5, 3.5, 0); o.spin.set(0, 0, -6); }
   };
@@ -403,7 +410,7 @@ function layers() {
   const play = toys([...caps, ...wings, apply], ground, bump), all = [...caps, ...wings].map(m => m.userData.body), services = all.slice(0, N), flat = all[0].flat.clone(); for (const o of all) Object.assign(o, { lift: 0, fuse: 0 });
   const isUp = o => o.state === 'home' || (o.state === 'back' && o.then === 'home'), missing = () => all.filter(o => !isUp(o)).length;
   let game = null, said = '', duty = 0, touched = false, built = true, press = 0, best = 0; try { best = +localStorage.getItem('on-call') || 0; } catch {} // duty: 1 while the camera looks down on the services
-  const wave = () => keys.wave(g.position.x, 0), tell = () => s.report?.({ on: !!game && !game.over, score: game?.score || 0, lives: game?.lives || 0, said });
+  const wave = () => pond.wave(g.position.x, 0), tell = () => s.report?.({ on: !!game && !game.over, score: game?.score || 0, lives: game?.lives || 0, said });
   const rebuild = () => { let n = 0; for (const o of all) { o.fuse = 0; if (o.state === 'loose') play.send(o, o.home, flat, 'home', 0.1 + n++ * 0.06, 0.9); } return n; };
   const burst = (o, power) => { play.wake(o); o.state = 'loose'; o.fuse = 0; const d = Math.hypot(o.c.x, o.c.z) || 1; o.v.set(o.c.x / d * power + rnd() * 4 - 2, 6 + rnd() * 5, o.c.z / d * power + rnd() * 4 - 1); play.roll(o); };
   s.enter = (p, coming) => { built = !coming || still; for (const o of all) { o.state = 'home'; o.fuse = o.lift = 0; o.m.quaternion.copy(flat); o.m.visible = built; } };
@@ -423,16 +430,16 @@ function layers() {
   const rods = many(g, new T.CylinderGeometry(0.03, 0.03, 1, 8).translate(0, 0.5, 0), N + 2, mat('line')), drops = many(g, box(0.2, 0.2, 0.2, 0.04), N, mat('accent')), call = put(g, box(0.34, 0.34, 0.34, 0.06), mat('accent')); let at = 0, to = null; // call: one request on its way from the page to a service
   const tag = (text, l, x, y) => label(s, text, () => tmp.set(x, l.position.y + y, 0), { show: p => p > 0.22 && !game }), nearest = services.reduce((a, b) => b.c.z - b.c.x > a.c.z - a.c.x ? b : a); // the one for the hint: clear of him
   tag('Next.js', web, 2.6, 0.5); tag('API Gateway, VPC Link', api, 3.4, 0.5); tag('S3', svc, 6.2, 1.5); tag('Zoom SDK', svc, -6.2, 1.5);
-  tag('A schema per service', pg, 1.3, -0.45);
+  tag('A schema per service', pg, 2.3, -0.45);
   const plan = label(s, 'Terraform', () => tmp.set(-7.4, 1.6, 2.7), { key: true, show: () => !game }); let planned = 'Terraform';
   if (!still) {
     label(s, mouse ? 'Grab a service and throw it' : 'Tap a service', () => tmp.copy(nearest.c).setY(nearest.c.y + 1.3), { key: true, show: p => p < 0.22 && !touched && !game });
     label(s, mouse ? 'Failing: click to restart it' : 'Failing: tap to restart it', () => { const o = services.find(o => o.fuse) || services[0]; return tmp.copy(o.home).setY(o.home.y + 1.4); }, { key: true, show: () => !!game && !game.over && game.score < 2 && services.some(o => o.fuse) });
   }
-  /* he pulls himself up on the services, then up the tower, and sits on top of it */
-  const top = m => m.position.y + 0.7; s.act = { board: 'sky', brisk: true, first: () => 0, goal: p => p < 0.04 ? 0 : p < 0.34 ? 1 : 4, next: (cur, g) => g < cur && cur > 1 ? 1 : cur + Math.sign(g - cur), node: id => [{ x: 1.4, y: 0, z: 4.2 }, { x: 3, y: svc.position.y + 0.32, z: 1.8, edge: { x: 3, z: 2.6 } }, { x: 0.2, y: top(api), z: api.position.z + 0.95, hang: 1, face: Math.PI }, { x: 0.1, y: top(web), z: web.position.z + 0.2, edge: { x: 0.1, z: web.position.z + 0.95 } }, { x: 0.1, y: top(web), z: web.position.z + 0.78, sit: 1 }][id] };
+  /* he lands in front, leaps onto the services, then hangs upside down on a line beside the tower */
+  s.act = { first: p => p > 0.5 ? 2 : 0, goal: p => p < 0.04 ? 0 : p < 0.34 ? 1 : 2, node: id => [{ x: 1.4, y: 0, z: 4.2 }, { x: 3, y: svc.position.y + 0.32, z: 1.9 }, { x: -2.7, y: api.position.y + 0.55, z: 1.2, over: 1 }][id] };
   s.view = p => {
-    const e = ease(clamp(p * 1.4)), a = { x: 0, y: mix(2.2, 5.6, e), z: 0, az: mix(-38, 24, p), el: mix(30, 20, p), w: 15.6, h: mix(9, 15, e) }; if (duty < 0.001) return a;
+    const e = ease(clamp(p * 1.4)), a = { x: 0, y: mix(2.2, 5.6, e), z: 0, az: mix(-38, 24, p), el: mix(30, 20, p), w: mix(19, 15.6, e), h: mix(9, 15, e) }; if (duty < 0.001) return a;
     const b = { x: 0, y: svc.position.y + 1, z: -0.8, az: -12, el: 44, w: tall ? 9.6 : 12.5, h: tall ? 9 : 10.5 }, k = ease(duty); for (const f in a) a[f] = mix(a[f], b[f], k); return a;
   };
   s.update = ({ p, a: near, t, dt }) => {
@@ -456,7 +463,7 @@ function layers() {
       u.from = o.fuse ? 'amber' : 'block'; u.on = +(up || o.state === 'held' || (o.state === 'back' && !still));
     }
     play.move(dt); front.forEach(m => { m.userData.on = +(s.step === 1 && !game); });
-    const gone = missing(), text = still ? 'Terraform' : `terraform apply: ${gone ? gone + ' to add' : 'no changes'}`; if (text !== planned) plan.el.textContent = planned = text;
+    const gone = missing(), text = still || (W < 1024 && !gone) ? 'Terraform' : `terraform apply: ${gone ? gone + ' to add' : 'no changes'}`; /* short on a phone: the long one covers its neighbour */ if (text !== planned) plan.el.textContent = planned = text;
     press = Math.max(0, press - dt * 2.4); apply.position.y = -0.24 * Math.max(Math.sin(Math.PI * press), hovered === apply ? 0.5 : 0); apply.userData.on = +(hovered === apply || (gone > 0 && !game && Math.sin(t * 5) > 0));
     at += dt / 1.5; if (at > 1 || !to) { at = 0; const live = services.filter(o => o.state === 'home'); to = live[Math.floor(rnd() * live.length)] || null; }
     call.visible = !!to && !game && !still && built; if (call.visible) { if (at < 0.3) call.position.set(0, mix(web.position.y, api.position.y + 0.7, at / 0.3), 0); else { const k = ease(clamp((at - 0.3) / 0.5)); call.position.set(to.home.x * k, mix(api.position.y, to.home.y + 0.3, k), to.home.z * k); if (k === 1) { if (to.state === 'home' && !to.hit) to.m.userData.glow = 1; to.hit = true; call.visible = false; } else to.hit = false; } }
@@ -483,122 +490,265 @@ const truckParts = () => {
   return { cargo: box(0.35, 0.22, 0.22, 0.018).clone().translate(-0.075, 0.068, 0), cab };
 };
 
-/* 4. the fleet: a city with a few hundred of the vehicles, so the streets stay readable */
+/* 4. the fleet: a small town with a few dozen of the vehicles, so the streets stay readable */
+/* things for the town: one mesh each, made of painted parts. b: a block on its foot, rod: an upright cylinder */
+const join = list => { const at = [], normal = [], colour = []; for (const [geo, paint] of list) { const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal, c = new T.Color(paint); for (let i = 0; i < p.count; i++) { at.push(p.getX(i), p.getY(i), p.getZ(i)); normal.push(n.getX(i), n.getY(i), n.getZ(i)); colour.push(c.r, c.g, c.b); } } const g = new T.BufferGeometry(); for (const [k, v] of [['position', at], ['normal', normal], ['color', colour]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(v), 3)); return g; };
+const b_ = (w, h, d, x = 0, y = 0, z = 0) => new T.BoxGeometry(w, h, d).translate(x, y + h / 2, z), rod = (r1, r2, h, x = 0, y = 0, z = 0, n = 12) => new T.CylinderGeometry(r1, r2, h, n).translate(x, y + h / 2, z), tent = (w, h, x = 0, y = 0, z = 0) => { const g = new T.CylinderGeometry(0.02, w * 0.7071, h, 4).rotateY(Math.PI / 4).translate(x, y + h / 2, z).toNonIndexed(); g.computeVertexNormals(); return g; };
+const WHITE = '#ffffff', CORAL = '#ff7466', COBALT = '#3f4dff', MINT = '#35d6a4', STEEL = '#aab6cc', DARK = '#2a3147', KRAFT = '#d9a066';
+const treeParts = () => {
+  const ball = (r, x, y, z) => new T.RoundedBoxGeometry(2, 2, 2, 3, 1).scale(r, r * 0.92, r).translate(x, y, z), cone = (r, h, y) => new T.CylinderGeometry(0.02, r, h, 9).translate(0, y, 0);
+  return [join([[rod(0.052, 0.07, 0.42), '#8a5a3a'], [ball(0.3, 0, 0.66, 0), '#3fae5a'], [ball(0.2, 0.2, 0.52, 0.08), '#2f9a4c'], [ball(0.21, -0.17, 0.56, -0.1), '#54c06a'], [ball(0.17, 0.02, 0.9, 0.03), '#63cc78']]), join([[rod(0.045, 0.06, 0.25), '#7a4c30'], [cone(0.34, 0.46, 0.42), '#1f7f49'], [cone(0.27, 0.42, 0.68), '#279055'], [cone(0.19, 0.4, 0.94), '#34a364']])];
+};
+const townParts = () => ({
+  depot: join([[b_(2.7, 0.8, 1.5, 0, 0, -0.55), WHITE], [b_(2.8, 0.1, 1.6, 0, 0.8, -0.55), CORAL], [b_(2.7, 0.1, 0.24, 0, 0, 0.32), STEEL], ...[-0.99, -0.33, 0.33, 0.99].flatMap(x => [[b_(0.48, 0.5, 0.04, x, 0.1, 0.21), COBALT], [b_(0.48, 0.02, 0.05, x, 0.26, 0.215), WHITE], [b_(0.48, 0.02, 0.05, x, 0.42, 0.215), WHITE]]), [b_(2.7, 0.04, 0.3, 0, 0.66, 0.34), CORAL], [b_(0.3, 0.14, 0.3, -1, 0.9, -1), STEEL], [b_(0.3, 0.14, 0.3, 1, 0.9, -1), STEEL],
+    ...[[-1.15, 0, 0.8, 0.3], [-0.82, 0, 0.9, 0.24], [-1.1, 0.3, 0.8, 0.22], [1.1, 0, 0.85, 0.34], [1.12, 0.34, 0.83, 0.22], [0.74, 0, 0.95, 0.22]].flatMap(([x, y, z, k]) => [[b_(k, k, k, x, y, z), KRAFT], [b_(k + 0.01, k + 0.008, 0.05, x, y, z), WHITE]])]),
+  station: join([[b_(2.1, 0.1, 1.15, 0, 0.95, 0.35), WHITE], [b_(2.16, 0.05, 1.21, 0, 0.97, 0.35), MINT], [rod(0.05, 0.05, 0.95, -0.85, 0, 0.35), STEEL], [rod(0.05, 0.05, 0.95, 0.85, 0, 0.35), STEEL], ...[-0.5, 0, 0.5].flatMap(x => [[b_(0.2, 0.46, 0.14, x, 0, 0.35), WHITE], [b_(0.13, 0.14, 0.02, x, 0.26, 0.43), MINT], [b_(0.24, 0.04, 0.24, x, 0, 0.35), DARK]]), [b_(1.5, 0.55, 0.7, 0.3, 0, -0.95), WHITE], [b_(1.6, 0.07, 0.8, 0.3, 0.55, -0.95), MINT], [b_(1.2, 0.26, 0.03, 0.3, 0.14, -0.59), '#7f95d8'], ...[-1, -0.33, 0.33, 1].map(x => [b_(0.03, 0.006, 0.5, x, 0, 1.15), WHITE])]),
+  fair: join([[b_(1.5, 0.07, 0.8, 0, 0, -0.35), STEEL], ...[-0.24, 0.24].flatMap(z => [-1, 1].map(k => [new T.CylinderGeometry(0.035, 0.05, 1.5, 8).rotateZ(k * 0.4).translate(k * 0.29, 0.72, z - 0.35), WHITE])), ...[[-0.95, 1, COBALT], [0.9, 1.02, CORAL]].flatMap(([x, z, c]) => [[rod(0.03, 0.03, 0.3, x, 0, z), STEEL], [b_(0.5, 0.26, 0.5, x, 0, z), WHITE], [tent(0.66, 0.3, x, 0.26, z), c]])]),
+  wheel: join([...[-0.13, 0.13].flatMap(z => [...Array.from({ length: 24 }, (_, i) => [new T.BoxGeometry(0.3, 0.045, 0.03).translate(0, 1.1, z).rotateZ(i * Math.PI / 12), i % 2 ? CORAL : WHITE]), ...[0, 1, 2, 3].map(i => [new T.BoxGeometry(2.2, 0.028, 0.02).translate(0, 0, z).rotateZ(i * Math.PI / 4), STEEL])]), [new T.CylinderGeometry(0.11, 0.11, 0.5, 14).rotateX(Math.PI / 2), COBALT]]),
+  mill: join([[rod(0.05, 0.1, 3), '#aebbe0'], [b_(0.17, 0.16, 0.34, 0, 2.94, 0.05), '#aebbe0']]), blades: join([0, 1, 2].map(i => [new T.BoxGeometry(0.11, 1.15, 0.025).translate(0.02, 0.62, 0).rotateZ(i * Math.PI * 2 / 3), '#93a3dc']).concat([[new T.CylinderGeometry(0.075, 0.075, 0.12, 12).rotateX(Math.PI / 2), CORAL]])),
+  boat: join([[box(0.7, 0.14, 0.26, 0.06).clone(), CORAL], [b_(0.5, 0.03, 0.18, 0, 0.13), WHITE], [rod(0.012, 0.014, 0.8, 0.04, 0.14), DARK], [new T.CylinderGeometry(0.01, 0.34, 0.62, 3).scale(1, 1, 0.05).translate(-0.12, 0.56, 0), WHITE]]),
+  post: join([[rod(0.018, 0.026, 0.86), '#5b678c'], [b_(0.2, 0.025, 0.03, 0.08, 0.84), '#5b678c']]), cone: join([[b_(0.24, 0.03, 0.24), CORAL], [rod(0.025, 0.095, 0.3, 0, 0.03), CORAL], [rod(0.055, 0.073, 0.08, 0, 0.13), WHITE]]), parcel: join([[b_(0.3, 0.26, 0.3), KRAFT], [b_(0.306, 0.264, 0.06), WHITE]]),
+  court: join([-1, 1].flatMap(k => [[rod(0.03, 0.03, 0.62, k * 1.28), DARK], [b_(0.03, 0.26, 0.4, k * 1.2, 0.56), WHITE], [rod(0.09, 0.09, 0.02, k * 1.08, 0.6), CORAL]])),
+  fountain: join([[rod(0.55, 0.6, 0.14, 0, 0, 0, 24), WHITE], [rod(0.48, 0.48, 0.02, 0, 0.13, 0, 24), '#5cc4ff'], [rod(0.07, 0.1, 0.34, 0, 0.1), WHITE], [rod(0.2, 0.1, 0.06, 0, 0.42, 0, 18), WHITE], [rod(0.17, 0.17, 0.012, 0, 0.475, 0, 18), '#5cc4ff']]),
+});
 function city() {
-  const s = newSet(), g = s.group, N = 300, HALF = 16, ROADS = 9, BIG = 2.8; // BIG: truck 118 has to carry him
-  const pads = many(g, box(2.9, 0.08, 2.9, 0.03), 64, mat('plate')), homes = many(g, new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 256, mat('block'));
-  const lots = Array.from({ length: 256 }, () => ({ w: 0.7 + rnd() * 0.5, d: 0.7 + rnd() * 0.5, h: 0.25 + rnd() ** 3 * 1.9, at: rnd() * 0.5 }));
-  for (let i = 0; i < 64; i++) place(pads, i, (i % 8) * 4 - 14, 0, Math.floor(i / 8) * 4 - 14);
-  s.ground = (x, z) => { const i = Math.floor((x + 16) / 4), j = Math.floor((z + 16) / 4); if (i < 0 || j < 0 || i > 7 || j > 7) return 0; const u = x - i * 4 + 14, v = z - j * 4 + 14, b = lots[(j * 8 + i) * 4 + (u > 0) + 2 * (v > 0)]; return Math.abs(Math.abs(u) - 0.68) < b.w / 2 && Math.abs(Math.abs(v) - 0.68) < b.d / 2 ? 0.08 + b.h : 0.08; }; // the roofs
+  const me_ = () => trip.night ? 'Race car' : 'Truck 118', s = newSet(), g = s.group, N = 14, SIDE = 4, CELL = 6.5, PAD = 4.4, HALF = SIDE * CELL / 2, UP = 0.45, RIM = 3, SIZE = 1.7, ROAD = 0, K = 1.35, LANE = 0.42; // SIDE: blocks along one side, CELL: a block with its street, UP: the island stands above the floor, RIM: the green shore, SIZE: the other vehicles, ROAD: his street, K: the places are that much bigger than they were made, LANE: they keep to the right by so much
+  const row = i => (i % SIDE) * CELL - HALF + CELL / 2, line = i => Math.floor(i / SIDE) * CELL - HALF + CELL / 2, PLACES = { 1: 'depot', 3: 'fair', 5: 'park', 6: 'lake', 9: 'court', 11: 'station', 14: 'park' }; // the other blocks have houses
+  const painted = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), dusk = { value: 0 }; // everything with its own colours goes a little blue by night
+  put(g, box((HALF + RIM) * 2, UP, (HALF + RIM) * 2, 0.2), mat('plate')); put(g, box(HALF * 2 + 2.1, 0.02, HALF * 2 + 2.1, 0.01), mat('line'), 0, UP, 0); // grass, and the streets on it
+  const flat = new T.MeshStandardMaterial({ roughness: 0.6 }), marks = [], thin = box(1, 0.012, 1, 0.004);
+  for (let r = 0; r <= SIDE; r++) for (let q = 0; q < SIDE; q++) for (let e = 0; e < 3; e++) { const u = q * CELL - HALF + 2 + e * 1.25, v = r * CELL - HALF; marks.push([u, v, 0.5, 0.055], [v, u, 0.055, 0.5]); }
+  for (let i = 1; i < SIDE; i++) for (const k of [-1.25, 1.25]) for (let e = -2; e < 3; e++) marks.push([i * CELL - HALF + k, ROAD + e * 0.38, 0.36, 0.17]); // zebra crossings, on his street only
+  const dash = many(g, thin, marks.length, flat); dash.castShadow = false; marks.forEach(([x, z, w, d], i) => place(dash, i, x, UP + 0.018, z, { sx: w, sz: d }));
+  const pads = many(g, box(PAD, 0.08, PAD, 0.03), SIDE ** 2, mat('plate')); for (let i = 0; i < SIDE ** 2; i++) place(pads, i, row(i), UP, line(i));
+  /* two houses to a block, across from each other, and lawn and trees on the other two corners: high at the back, small ones with a roof in front */
+  const lots = [], groves = [], TINT = ['#ff7a6b', '#ff9d91'];
+  for (let c = 0; c < SIDE ** 2; c++) { if (PLACES[c]) continue; const top_ = [[3.1, 1.7], [1.9, 0.7], [0.75, 0.6], [0.7, 0.55]][Math.floor(c / SIDE)], m = c % 2 ? 1 : -1; for (const q of [0, 1]) lots.push({ x: row(c) + (q ? 1 : -1) * m * 1.02, z: line(c) + (q ? 0.98 : -0.98), w: 1.5 + rnd() * 0.35, d: 1.45 + rnd() * 0.3, h: top_[q] * (0.9 + rnd() * 0.25), at: rnd() * 0.5, paint: 'block', hop: 0, c, tint: TINT[(c + q) % 2] }); groves.push([row(c) + m * 1.15, line(c) - 1.1, c]); }
+  const wall = new T.MeshStandardMaterial({ roughness: 0.5 }); wall.onBeforeCompile = sh => { // windows, whole ones only; by night some are lit
+    sh.uniforms.dusk = dusk; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt, vUp, vBig; varying float vSeed;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBig = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vAt = position * vBig; vUp = normal; vSeed = float(gl_InstanceID);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float dusk; varying vec3 vAt, vUp, vBig; varying float vSeed;').replace('#include <color_fragment>', `#include <color_fragment>
+      float wide_ = abs(vUp.x) > .5 ? vBig.z : vBig.x; vec2 w_ = vec2((abs(vUp.x) > .5 ? vAt.z : vAt.x) / .23 + .5, (vAt.y - .1) / .27), f_ = abs(fract(w_) - .5), a_ = max(fwidth(w_), vec2(.001)), i_ = floor(w_), s_ = 1. - smoothstep(vec2(.27, .3) - a_, vec2(.27, .3) + a_, f_);
+      float win_ = s_.x * s_.y * (1. - step(.6, abs(vUp.y))) * step(0., w_.y) * step((i_.y + 1.) * .27 + .1, vBig.y) * step(abs(i_.x * .23) + .1, wide_ * .5) * (1. - smoothstep(.35, .8, max(a_.x, a_.y))), lit_ = step(.52, fract(sin(dot(i_ + vSeed + floor(vUp.xz + .5) * 3., vec2(12.9898, 78.233))) * 43758.5453));
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.3, .42, .8), vec3(.03, .05, .13), dusk), win_ * .85);`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += win_ * lit_ * dusk * vec3(1., .66, .42) * .85;'); };
+  const homes = many(g, box(1, 1, 1, 0.05), lots.length, wall), low = lots.filter(b => b.h < 0.95), high = lots.filter(b => b.h >= 0.95), roofs = many(g, tent(1, 1), low.length, new T.MeshStandardMaterial({ roughness: 0.6 })), vents = many(g, box(0.34, 0.14, 0.28, 0.03), high.length, mat('line'));
+  /* the places */
+  const parts = townParts(), props = [], thing = (key, x, z, y = 0.08, at = 0.2, big_ = K) => { const o = new T.Group(), m = new T.Mesh(parts[key], painted); m.castShadow = m.receiveShadow = true; o.add(m); o.position.set(x, UP + y, z); o.userData.at = at; o.userData.k = big_; g.add(o); props.push(o); return o; }, spot = key => { const i = +Object.keys(PLACES).find(i => PLACES[i] === key); return [row(i), line(i)]; };
+  const more = (o, key, x, y, z) => { const m = new T.Mesh(parts[key], painted); m.position.set(x, y, z); m.castShadow = true; o.add(m); return m; };
+  thing('depot', ...spot('depot')); thing('station', ...spot('station')); const fair = thing('fair', ...spot('fair')), wheel = more(fair, 'wheel', 0, 1.42, -0.35), court = thing('court', ...spot('court'));
+  const cabins = many(fair, box(0.24, 0.24, 0.22, 0.05).clone().translate(0, -0.2, 0), 8); for (let i = 0; i < 8; i++) cabins.setColorAt(i, tint.set([CORAL, COBALT, MINT, WHITE][i % 4]));
+  const MILLS = [-7, 6.2], mills = MILLS.map((x, i) => { const o = thing('mill', x, -HALF - 2, 0, 0.1 * i); return more(o, 'blades', 0, 3.02, 0.29); });
+  const [px, pz] = spot('lake'), lake = new T.MeshStandardMaterial({ roughness: 0.12 }); put(g, box(3.9, 0.03, 3.6, 0.01), mat('block'), px, UP + 0.07, pz); put(g, box(3.64, 0.05, 3.34, 0.02), lake, px, UP + 0.07, pz); const boat = thing('boat', px, pz, 0.1);
+  const [cx, cz] = spot('court'), lawn = decal(g, 2.7 * K, 1.7 * K, UP + 0.085, (c, w, h) => { const l = w * 0.012; c.fillStyle = '#ff8a7d'; c.fillRect(0, 0, w, h); c.fillStyle = '#6573ff'; c.fillRect(w * 0.06, h * 0.09, w * 0.88, h * 0.82); c.strokeStyle = '#ffffff'; c.lineWidth = l; c.strokeRect(w * 0.06, h * 0.09, w * 0.88, h * 0.82); c.beginPath(); c.moveTo(w / 2, h * 0.09); c.lineTo(w / 2, h * 0.91); c.moveTo(w * 0.6, h / 2); c.arc(w / 2, h / 2, w * 0.1, 0, 7); for (const k of [0, 1]) { c.moveTo(w * (k ? 0.94 : 0.06), h * 0.2); c.arc(w * (k ? 0.94 : 0.06), h / 2, h * 0.3, -Math.PI / 2, Math.PI / 2, !!k); } c.stroke(); }); lawn.position.x = cx; lawn.position.z = cz; lawn.receiveShadow = true;
+  const roofText = (key, z, y, w, words) => { const [x, z0] = spot(key), m = decal(g, w * K, w * K * 0.28, UP + 0.08 + (y - 0.08) * K, (c, W_, H_) => { c.fillStyle = WHITE; c.font = `700 ${H_ * 0.8}px "IBM Plex Mono", monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(words, W_ / 2, H_ * 0.54); }); m.position.x = x; m.position.z = z0 + z * K; return m; }, signs = [roofText('depot', -0.45, 0.99, 1.9, 'DEPOT')];
+  const parks = Object.keys(PLACES).filter(i => PLACES[i] === 'park').map(Number); for (const i of parks) thing('fountain', row(i), line(i), 0.08);
+  /* a street lamp to every block, by night only: each one lights the ground under it */
+  const lamps = Array.from({ length: SIDE ** 2 }, (_, c) => { const k = c % 2 ? 1 : -1; return [row(c) + k * 2.05, line(c) + 2.05, k]; }), posts = many(g, parts.post, lamps.length, painted), bulbs = many(g, box(0.13, 0.035, 0.09, 0.015), lamps.length, new T.MeshBasicMaterial()); bulbs.castShadow = false;
+  const pool = document.createElement('canvas'); pool.width = pool.height = 64; { const c = pool.getContext('2d'), r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,214,170,.75)'); r.addColorStop(0.45, 'rgba(255,190,130,.26)'); r.addColorStop(1, 'rgba(255,180,120,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }
+  const pools = many(g, new T.PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2), lamps.length, new T.MeshBasicMaterial({ map: new T.CanvasTexture(pool), transparent: true, depthWrite: false, blending: 2 })); pools.castShadow = pools.receiveShadow = false;
+  lamps.forEach(([x, z, k], i) => { place(posts, i, x, UP + 0.08, z, { ry: k > 0 ? 0 : Math.PI }); place(bulbs, i, x + k * 0.15, UP + 0.9, z); place(pools, i, x + k * 0.2, UP + 0.1, z); });
+  painters.push(() => { const dark = html.dataset.theme === 'dark'; dusk.value = +dark; painted.color.set(dark ? '#8d9cc8' : '#ffffff'); lake.color.set(dark ? '#1f6fb8' : '#5cc4ff'); flat.color.set(dark ? '#8f9bc0' : '#ffffff'); bulbs.material.color.set(dark ? '#ffe3c2' : '#ffffff'); posts.visible = bulbs.visible = pools.visible = dark; lawn.material.color.set(dark ? '#6d78a8' : '#ffffff'); signs.forEach(m => m.material.color.set(dark ? '#c3cdf5' : '#ffffff')); roofs.material.color.set(dark ? '#8d9cc8' : '#ffffff'); cabins.material.color.set(dark ? '#c3cdf5' : '#ffffff'); });
+  /* what stops a wheel: the houses and the places, as boxes */
+  const [dx_, dz_] = spot('depot'), [sx_, sz_] = spot('station'), [fx_, fz_] = spot('fair'), walls = [...lots, ...[[dx_, dz_, 0, -0.45, 2.8, 1.8, 0.9], [sx_, sz_, 0.3, -0.95, 1.6, 0.8, 0.62], [sx_, sz_, 0, 0.35, 1.9, 0.3, 1.05], [fx_, fz_, 0, -0.35, 1.5, 0.8, 0.07], [px, pz, 0, 0, 2.8, 2.6, 0.04], ...parks.map(i => [row(i), line(i), 0, 0, 1.1, 1.1, 0.14])].map(([x, z, dx, dz, w, d, h]) => ({ x: x + dx * K, z: z + dz * K, w: w * K, d: d * K, h: h * K }))];
+  s.ground = (x, z) => { if (Math.max(Math.abs(x), Math.abs(z)) > HALF + RIM) return 0; const u = ((x + HALF) % CELL + CELL) % CELL - CELL / 2, v = ((z + HALF) % CELL + CELL) % CELL - CELL / 2, on = Math.abs(u) < PAD / 2 && Math.abs(v) < PAD / 2 && Math.max(Math.abs(x), Math.abs(z)) < HALF; if (!on) return UP + 0.02; const b = walls.find(b => Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2); return UP + 0.08 + (b ? b.h : 0); };
+  /* the traffic */
   const truck = truckParts(), cars = many(g, truck.cargo, N), cabs = many(g, truck.cab, N, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }));
-  const park = (i, x, z, ry, size = 1) => { const o = { ry, sx: size, sy: size, sz: size }; place(cars, i, x, 0.01, z, o); place(cabs, i, x, 0.01, z, o); };
+  const park = (i, x, z, ry, size) => { const o = { ry, sx: size, sy: size, sz: size }; place(cars, i, x, UP + 0.02, z, o); place(cabs, i, x, UP + 0.02, z, o); };
   const fleet = Array.from({ length: N }, (_, i) => {
-    const kind = i === 0 ? 'amber' : rnd() < 0.8 ? 'accent' : rnd() < 0.3 ? 'amber' : 'grey', dir = rnd() < 0.5 ? 1 : -1;
-    return { kind, dir, along: rnd() < 0.5, road: Math.floor(rnd() * ROADS) * 4 - HALF, at: rnd() * HALF * 2, speed: kind === 'accent' ? 0.7 + rnd() * 0.9 : 0, side: dir * (kind === 'accent' ? 0.17 : 0.42) };
+    const kind = i === 0 ? 'amber' : rnd() < 0.72 ? 'accent' : rnd() < 0.3 ? 'amber' : 'line', dir = rnd() < 0.5 ? 1 : -1;
+    return { kind, dir, along: rnd() < 0.5, road: Math.floor(rnd() * (SIDE + 1)) * CELL - HALF, at: 0, speed: kind === 'accent' ? 0.7 + rnd() * 0.9 : 0, side: dir * (kind === 'accent' ? LANE : 0.79), ox: 0, oz: 0, x: 0, z: 0 };
   });
-  Object.assign(fleet[0], { along: true, road: 0, dir: 1, at: HALF - 6.5, side: 0.1 }); for (const c of fleet) if (c !== fleet[0] && c.along && !c.road) c.road = 4 * (1 + Math.floor(rnd() * 4)) * (rnd() < 0.5 ? -1 : 1); // the street he takes is free
+  for (const c of fleet) if (c.along && c.road === ROAD) c.road = CELL * (rnd() < 0.5 ? -1 : 1); // the street he takes is free
   const lanes = new Map(); // one lane, one speed and even gaps, so no truck drives through the one in front; parked ones keep off the crossings
-  for (const c of fleet) { if (c === fleet[0]) continue; const moving = c.kind === 'accent', id = [c.along, c.road, c.dir, moving].join(); if (!lanes.has(id)) lanes.set(id, []); lanes.get(id).push(c); }
-  for (const lane of lanes.values()) lane.forEach((c, j) => {
-    if (c.speed) { c.speed = lane[0].speed; c.at = (j + rnd() * 0.45) * HALF * 2 / lane.length; }
-    else { let slot = (j * 3 + 2) % 16; c.at = Math.floor(slot / 2) * 4 + (slot % 2 ? 2.7 : 1.3); }
-  });
-  painters.push(() => { fleet.forEach((c, i) => cars.setColorAt(i, C[c.kind])); cars.instanceColor.needsUpdate = true; });
-  const says = { accent: 'moving', amber: 'idle, ignition on', grey: 'parked' }, first = 'Truck 118: idle 4 min, ignition on';
-  fleet.forEach((c, i) => { c.x = c.z = 0; c.userData = { says: i ? `Truck ${i < 118 ? i : i + 1}: ${says[c.kind]}` : first }; });
-  let who = fleet[0], told = first; const tagged = label(s, first, () => tmp.set(who.x, who === fleet[0] ? 2.9 : 1.1, who.z), { key: true }), pole = put(g, new T.CylinderGeometry(0.02, 0.02, 0.7, 6), mat('amber'));
-  s.pick = r => { // the vehicle nearest to the pointer, on the ground
-    const { origin: o, direction: v } = r, k = -o.y / v.y; if (!(k > 0)) return null;
-    const x = o.x + v.x * k - g.position.x, z = o.z + v.z * k; if (Math.hypot(me.x - x, me.z - z) < 0.95) return fleet[0]; /* the one to drive is easy to hit */ let best = null, d = 1;
+  for (const c of fleet) { if (c === fleet[0]) continue; const id = [c.along, c.road, c.dir, c.kind === 'accent'].join(); if (!lanes.has(id)) lanes.set(id, []); lanes.get(id).push(c); }
+  for (const lane of lanes.values()) lane.forEach((c, j) => { if (c.speed) { c.speed = lane[0].speed; c.at = (j + rnd() * 0.45) * HALF * 2 / lane.length; } else { const slot = (j * 3 + 2) % (SIDE * 2); c.at = Math.floor(slot / 2) * CELL + CELL * (slot % 2 ? 0.62 : 0.38); } });
+  painters.push(() => { fleet.forEach((c, i) => cars.setColorAt(i, C[c.kind])); lots.forEach((b, i) => homes.setColorAt(i, C[b.paint])); low.forEach((b, i) => roofs.setColorAt(i, tint.set(b.tint))); for (const m of [cars, homes, roofs]) m.instanceColor.needsUpdate = true; });
+  const says = { accent: 'moving', amber: 'idle, ignition on', line: 'parked' }, first = 'Truck 118: idle 4 min, ignition on'; fleet.forEach((c, i) => { c.userData = { says: i ? `Truck ${i < 118 ? i : i + 1}: ${says[c.kind]}` : first }; });
+  /* cones and parcels on the road: he drives through them, the mouse can throw them, and they come back */
+  const loose = still ? [] : [['cone', -4.4, -0.75], ['cone', 3.7, -0.8], ['parcel', 0.7, -0.85], ['parcel', 1.05, -0.7], ['parcel', 0.88, -0.78, 0.26]].map(([key, x, z, y = 0]) => put(g, parts[key], painted, x, UP + 0.02 + y, z)), play = loose.length ? toys(loose, (x, z) => s.ground(x, z)) : null; if (play) { s.grab = play.grab; s.drop = play.drop; s.hop = play.hop; }
+  let who = fleet[0], told = first; const tagged = label(s, first, () => tmp.set(who.x, UP + (who === fleet[0] ? 3.75 * big() + 0.3 : 1.35), who.z), { key: true }), pole = put(g, new T.CylinderGeometry(0.02, 0.02, 0.6, 6), mat('amber'));
+  s.pick = r => { // a loose thing under the pointer, else the vehicle nearest to it on the ground
+    const toy = loose.length && ray.intersectObjects(loose, false)[0]?.object; if (toy) return toy; const { origin: o, direction: v } = r, k = (UP - o.y) / v.y; if (!(k > 0)) return null;
+    const x = o.x + v.x * k - g.position.x, z = o.z + v.z * k; if (Math.hypot(me.x - x, me.z - z) < 1.1) return fleet[0]; /* the one to drive is easy to hit */ let best = null, d = 1;
     for (const c of fleet) { const q = Math.hypot(c.x - x, c.z - z); if (q < d) { d = q; best = c; } }
     return best;
   };
-  /* truck 118 can be driven: arrows or WASD while the wheel is taken. Buildings stop it and hop, other vehicles are pushed aside and drift back */
-  s.keyTruck = fleet[0]; const me = { x: fleet[0].at - HALF, z: fleet[0].road + fleet[0].side, turn: 0, v: 0 }, keys = new Set(); let ride = 0, driving = false;
-  lots.forEach((b, i) => { const c = Math.floor(i / 4); b.x = (c % 8) * 4 - 14 + (i % 2 ? 0.68 : -0.68); b.z = Math.floor(c / 8) * 4 - 14 + (i % 4 > 1 ? 0.68 : -0.68); b.hop = 0; });
-  fleet.forEach(c => { c.ox = c.oz = 0; });
-  s.drive = on => { driving = on; keys.clear(); if (on) mine = true; };
-  /* he surfs across the town on the roof of truck 118, with the scroll; once the reader has driven it, it stays where it was parked */
-  let mine = false, lean = 0; const across = p => mix(-6.5, 5.5, ease(p)), deck = 0.01 + 0.288 * BIG;
-  s.road = p => ({ x: me.x + mix(-1.5, 1.5, p), z: me.z, size: 0.68 }); s.enter = p => { mine = false; me.x = across(p); me.z = fleet[0].side; me.turn = me.v = 0; };
-  s.act = { board: 'truck', goal: () => 0, box: () => ({ x: me.x, y: deck, z: me.z, turn: me.turn }), node: () => { const go = ease(clamp(Math.abs(me.v) / 2.4)), look = Math.atan2(camera.position.x - g.position.x - me.x, camera.position.z - me.z) * 0.7, ahead = me.turn + Math.PI / 2; return { x: me.x - Math.cos(me.turn) * 0.2, y: deck, z: me.z + Math.sin(me.turn) * 0.2, size: 0.68, go, way: lean, face: look + wrap(ahead - look) * go * 0.8 }; } };
+  /* where the trees stand: on the lawns, in the parks, by the lake, and in loose groups along the shore */
+  const wood = []; for (const [x, z, c] of groves) for (const [dx, dz, k] of [[0, 0, 1.35], [0.62, 0.42, 1]]) wood.push({ x: x + dx * (c % 2 ? -1 : 1), z: z + dz, y: 0.08, s: k, at: 0.2 });
+  for (const i of parks) for (const [x, z] of [[-1.5, -1.5], [1.5, -1.45], [-1.6, 0.2], [1.55, 1.5], [-0.3, -1.7]]) wood.push({ x: row(i) + x, z: line(i) + z, y: 0.08, s: 1.3 + rnd() * 0.4, at: 0.1 });
+  for (const [x, z] of [[-1.85, -1.8], [1.9, 1.75]]) wood.push({ x: px + x, z: pz + z, y: 0.08, s: 1.1, at: 0.2 });
+  for (let e = 0; e < 4; e++) for (const u of [-0.94, -0.78, -0.36, 0.1, 0.26, 0.7]) for (const n of u === -0.78 || u === 0.26 ? [0] : [0, 1]) { const a = u * (HALF + 1.6) + n * 0.85 + e * 0.5, v = HALF + 1.9 + (n ? 0.6 : 0), w = { x: e < 2 ? a : (e === 2 ? v : -v), z: e < 2 ? (e ? v : -v) : a, y: 0, s: n ? 1.2 : 1.7, at: 0.1 + n * 0.1 }; if (e || !MILLS.some(x => Math.abs(x - w.x) < 0.9)) wood.push(w); }
+  const kinds_ = treeParts().map((geo, k) => { const list = wood.filter((w, i) => (i * 5 % 7 < 3) === !!k); return { list, mesh: many(g, geo, list.length, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })) }; }); painters.push(() => { for (const k of kinds_) k.mesh.material.color.set(html.dataset.theme === 'dark' ? '#9fc9c0' : '#ffffff'); });
+  /* he drives across the town with the scroll; with the wheel taken it is the reader who drives: arrows or WASD, the camera behind him. Houses stop him and hop, other vehicles are pushed aside and drift back. Once driven, it stays where it was parked */
+  s.keyTruck = fleet[0]; const across = p => mix(-8, 6.4, ease(p)), me = { x: across(0), z: ROAD + LANE, turn: 0, v: 0 }, keys = new Set(); let ride = 0, driving = false, mine = false, lean = 0, off = 0; const big = () => mix(0.52, 0.38, ease(ride)); // big: his size; a little larger while the whole town is in view. off: how far the camera has turned to get behind him
+  s.drive = on => { driving = s.racing = on; keys.clear(); if (on) mine = true; }; // racing: he puts the helmet on
+  s.enter = p => { mine = false; me.x = across(p); me.z = ROAD + LANE; me.turn = me.v = off = 0; };
+  s.act = { goal: () => 0, node: () => ({ x: me.x, y: UP + 0.02 + (trip.night ? 0.75 : 0.92) * big(), z: me.z, size: big() / 0.74, sit: 1, car: 1, way: lean, face: me.turn + Math.PI / 2 }) };
   s.key = (code, down) => { const k = { ArrowUp: 'go', KeyW: 'go', ArrowDown: 'back', KeyS: 'back', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }[code]; if (k) keys[down ? 'add' : 'delete'](k); return !!k; };
-  const steer = dt => {
-    const push = keys.has('go') - keys.has('back'), wheel = keys.has('left') - keys.has('right');
-    me.v = driving ? mix(me.v, push > 0 ? 5 : push * 2.2, 1 - Math.exp(-(push ? 1.8 : 2.6) * dt)) : 0;
-    me.turn += wheel * clamp(Math.abs(me.v) / 1.6) * Math.sign(me.v) * 2.6 * dt;
-    me.x = clamp(me.x + Math.cos(me.turn) * me.v * dt, -HALF - 1, HALF + 1); me.z = clamp(me.z - Math.sin(me.turn) * me.v * dt, -HALF - 1, HALF + 1);
-    for (const b of lots) { // out of a building by the nearest wall
-      const dx = me.x - b.x, dz = me.z - b.z, ix = b.w / 2 + 0.42 - Math.abs(dx), iz = b.d / 2 + 0.42 - Math.abs(dz); if (ix <= 0 || iz <= 0) continue;
-      if (ix < iz) me.x += Math.sign(dx) * ix; else me.z += Math.sign(dz) * iz;
-      if (Math.abs(me.v) > 1.2) b.hop = 1; me.v *= 1 - Math.min(1, 6 * dt);
+  let bumped = false; const steer = dt => {
+    const push = keys.has('go') - keys.has('back'), wheel = keys.has('left') - keys.has('right'), most = HALF + 0.7;
+    me.v = driving ? mix(me.v, push > 0 ? (wheel ? 2.9 : trip.night ? 6 : 4.8) : push * 2.2, 1 - Math.exp(-(wheel && me.v > 2.9 ? 5 : push ? 1.6 : 2.4) * dt)) : 0; me.turn += wheel * clamp(Math.abs(me.v) / 1.1) * Math.sign(me.v) * 2.9 * dt; // he slows down for a bend
+    const straight = wrap(Math.round(me.turn / (Math.PI / 2)) * Math.PI / 2 - me.turn); if (!wheel && Math.abs(me.v) > 0.4 && Math.abs(straight) < 0.6) { // with the wheel let go it lines up with the street, and finds the middle of it
+      me.turn += straight * (1 - Math.exp(-4 * dt)); const k = Math.abs(Math.cos(me.turn)) > 0.7 ? 'z' : 'x', mid = clamp(Math.round((me[k] + HALF) / CELL), 0, SIDE) * CELL - HALF, d = mid - me[k]; if (Math.abs(d) < (bumped ? 2.6 : 1.9)) me[k] += clamp(d * 2.2, -1.6, 1.6) * clamp(Math.abs(me.v) / 1.5) * dt;
     }
+    me.x = clamp(me.x + Math.cos(me.turn) * me.v * dt, -most, most); me.z = clamp(me.z - Math.sin(me.turn) * me.v * dt, -most, most);
+    bumped = false; for (const b of walls) for (const k of trip.night ? [0.9, 0, -0.78] : [0.45, -0.45]) { // nose and tail, out of a house by the nearest wall
+      const dx = me.x + Math.cos(me.turn) * k - b.x, dz = me.z - Math.sin(me.turn) * k - b.z, ix = b.w / 2 + 0.36 - Math.abs(dx), iz = b.d / 2 + 0.36 - Math.abs(dz); if (ix <= 0 || iz <= 0) continue;
+      if (ix < iz) me.x += Math.sign(dx) * ix; else me.z += Math.sign(dz) * iz; bumped = true; const full = Math.abs(ix < iz ? Math.cos(me.turn) : Math.sin(me.turn)); if (full > 0.6 && Math.abs(me.v) > 1.5) b.hop = 1; me.v *= 1 - Math.min(1, 7 * full * full * dt); // along a wall he slides on
+    }
+    play?.nudge(me.x + Math.cos(me.turn) * (trip.night ? 0.9 : 0.45) * Math.sign(me.v), me.z - Math.sin(me.turn) * (trip.night ? 0.9 : 0.45) * Math.sign(me.v), Math.cos(me.turn) * me.v, -Math.sin(me.turn) * me.v, UP + 0.2);
   };
-  const shove = () => { for (const c of fleet) { if (c === fleet[0]) continue; const dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz); if (d < 1) { const f = (1 - d) / (d || 1) * 0.5; c.ox += dx * f; c.oz += dz * f; } } };
-  let road = 0, was = 0, parked = 0; // road: the vehicles' own clock
-  s.view = p => { const r = ease(ride), f = Math.max(parked, +tall) * 0.75; return { x: mix(mix(mix(-1, 1, p), me.x, f), me.x, r), y: 0.4, z: mix(mix(mix(0, 1.2, p), me.z, f), me.z, r), az: mix(-42, 22, p), el: mix(mix(44, 27, p), 42, r), w: mix(tall ? mix(17, 11, ease(p)) : mix(27, 15, ease(p)), 9.5, r), h: mix(mix(17, 10, ease(p)), 6.5, r) }; }; // the camera goes along with a driven truck
+  const shove = () => { for (const c of fleet) { if (c === fleet[0]) continue; const dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz); if (d < 1.6) { const f = (1.6 - d) / (d || 1) * 0.5; c.ox += dx * f; c.oz += dz * f; } } };
+  let road = 0, was = 0, parked = 0; const from = p => mix(-42, 22, p); // road: the vehicles' own clock
+  s.view = p => { const r = ease(ride), e = ease(p), f = tall ? 0.75 : Math.max(parked * 0.3, 0.3 * e); return { x: mix(mix(0, me.x, f), me.x + Math.cos(me.turn) * 0.8, r), y: 0.4, z: mix(mix(0, me.z, f), me.z - Math.sin(me.turn) * 0.8, r), az: from(p) + off * 180 / Math.PI, el: mix(mix(46, 36, p), 38, r), w: mix(tall ? mix(32, 14, e) : mix(34, 25, e), tall ? 7.5 : 9.5, r), h: mix(mix(20, tall ? 12 : 15, e), 6.2, r) }; };
   s.update = ({ p, a, t, dt }) => {
-    ride = damp(ride, +driving, 3.5, dt); parked = damp(parked, +mine, 2, dt); const turned = me.turn; if (driving) steer(dt); else if (mine) me.v = 0; else if (still) me.x = across(p); else { me.v = damp(me.v, clamp((across(p) - me.x) * 5, -6, 6), 5, dt); me.x += me.v * dt; } shove(); lean = damp(lean, clamp((turned - me.turn) / Math.max(dt, 0.001) * 0.5, -1, 1), 6, dt);
-    road += t - was; was = t;
-    lots.forEach((b, i) => { const c = Math.floor(i / 4), e = ease(clamp((a - b.at) * 2)); place(homes, i, (c % 8) * 4 - 14 + (i % 2 ? 0.68 : -0.68), 0.08, Math.floor(c / 8) * 4 - 14 + (i % 4 > 1 ? 0.68 : -0.68), { sx: b.w, sy: Math.max(0.01, b.h * e * (1 + 0.5 * Math.sin((b.hop = damp(b.hop, 0, 4, dt)) * Math.PI * 3) * b.hop) * (s.step > 1 ? 1 + 0.45 * Math.sin(t * 3.2 - (c % 8) * 0.8 - Math.floor(c / 8) * 0.5) : 1)), sz: b.d }); });
+    ride = damp(ride, +driving, 3.5, dt); s.veil = tall ? 0 : Math.max(ride, clamp(p * 2.2 - 0.3)) * clamp(a * 2 - 1); parked = damp(parked, +mine, 2, dt); const turned = me.turn; if (driving) steer(dt); else if (mine) me.v = 0; else if (still) me.x = across(p); else { me.v = damp(me.v, clamp((across(p) - me.x) * 5, -6, 6), 5, dt); me.x += me.v * dt; } shove(); lean = damp(lean, clamp((turned - me.turn) / Math.max(dt, 0.001) * 0.5, -1, 1), 6, dt);
+    off = driving ? off + wrap(Math.atan2(-Math.cos(me.turn), Math.sin(me.turn)) - from(p) * Math.PI / 180 - off) * (1 - Math.exp(-2.4 * dt)) : damp(wrap(off), 0, 2.4, dt);
+    road += t - was; was = t; play?.move(dt); const rise = (at, k = 2) => Math.max(0.001, ease(clamp((a - at) * k)));
+    const tops_ = b => Math.max(0.01, b.h * rise(b.at) * (1 + 0.4 * Math.sin((b.hop = damp(b.hop, 0, 4, dt)) * Math.PI * 3) * b.hop) * (s.step > 1 ? 1 + 0.45 * Math.sin(t * 3.2 - (b.c % SIDE) * 0.8 - Math.floor(b.c / SIDE) * 0.5) : 1)); // they grow on arrival, and dance to the easter egg
+    lots.forEach((b, i) => { b.y = tops_(b); place(homes, i, b.x, UP + 0.08, b.z, { sx: b.w, sy: b.y, sz: b.d }); }); low.forEach((b, i) => { const k = rise(b.at); place(roofs, i, b.x, UP + 0.075 + b.y, b.z, { sx: (b.w + 0.14) * k, sy: 0.5 * k, sz: (b.d + 0.14) * k }); }); high.forEach((b, i) => { const k = rise(b.at); place(vents, i, b.x + b.w * 0.14, UP + 0.07 + b.y, b.z - b.d * 0.12, { sx: k, sy: k, sz: k }); });
+    for (const o of props) o.scale.setScalar(rise(o.userData.at) * o.userData.k); const T_ = still ? 1.2 : t;
+    wheel.rotation.z = T_ * 0.25; for (let i = 0; i < 8; i++) { const q = T_ * 0.25 + i * Math.PI / 4; place(cabins, i, Math.cos(q) * 1.1, 1.42 + Math.sin(q) * 1.1, -0.35); } cabins.instanceMatrix.needsUpdate = true; mills.forEach((m, i) => { m.rotation.z = -T_ * (0.9 + i * 0.13) - i; });
+    boat.position.set(px + Math.cos(T_ * 0.2) * 0.62, UP + 0.12 + Math.sin(T_ * 1.6) * 0.012, pz + Math.sin(T_ * 0.2) * 0.62); boat.rotation.set(Math.sin(T_ * 1.3) * 0.06, -T_ * 0.2 - Math.PI / 2, 0); signs.forEach(m => { m.visible = a > 0.8; });
+    for (const { list, mesh } of kinds_) { list.forEach((w, i) => { const k = rise(w.at) * w.s, close = Math.abs(me.v) > 0.8 && Math.hypot(w.x - me.x, w.z - me.z) < 0.95 ? 0.13 * Math.sin(t * 24) : 0; place(mesh, i, w.x, UP + w.y, w.z, { rx: close, ry: i * 1.7, rz: (still ? 0 : Math.sin(t * 1.3 + w.x + w.z * 0.7) * 0.03) + close, sx: k, sy: k, sz: k }); }); mesh.instanceMatrix.needsUpdate = true; } // they shake when he brushes past
     fleet.forEach((c, i) => {
-      const d = ((c.at + c.dir * c.speed * road) % (HALF * 2) + HALF * 2) % (HALF * 2) - HALF;
-      if (!i) { c.x = me.x; c.z = me.z; park(0, me.x, me.z, me.turn, BIG); return; }
-      c.ox = damp(c.ox, 0, 0.8, dt); c.oz = damp(c.oz, 0, 0.8, dt); c.x = (c.along ? d : c.road - c.side) + c.ox; c.z = (c.along ? c.road + c.side : d) + c.oz;
-      park(i, c.x, c.z, (c.along ? (c.dir > 0 ? 0 : Math.PI) : c.dir * -Math.PI / 2) + (c.ox + c.oz) * 1.5);
+      if (!i) { c.x = me.x; c.z = me.z; const own = trip.night ? car : lorry, other = trip.night ? lorry : car; other.g.visible = false; own.call(); if (own.g.parent !== g) g.add(own.g); own.g.visible = own.here; if (own.here) own.put(me.x, UP + 0.02, me.z, me.turn + Math.PI / 2, big(), t, dt); park(0, me.x, me.z, me.turn, own.here ? 0.001 : 3); return; }
+      const d = ((c.at + c.dir * c.speed * road) % (HALF * 2) + HALF * 2) % (HALF * 2) - HALF; c.ox = damp(c.ox, 0, 0.8, dt); c.oz = damp(c.oz, 0, 0.8, dt); c.x = (c.along ? d : c.road - c.side) + c.ox; c.z = (c.along ? c.road + c.side : d) + c.oz;
+      park(i, c.x, c.z, (c.along ? (c.dir > 0 ? 0 : Math.PI) : c.dir * -Math.PI / 2) + (c.ox + c.oz) * 1.5, SIZE * Math.max(0.001, ease(clamp((HALF - Math.abs(d)) / 0.6)))); // a street ends at the shore: there they grow and shrink
     });
-    who = !driving && fleet.includes(hovered) ? hovered : fleet[0]; const says = who === fleet[0] && (driving || Math.abs(me.v) > 0.3) ? `Truck 118: ${Math.round(Math.abs(me.v) * 12)} km/h` : who.userData.says; if (says !== told) tagged.el.textContent = told = says;
-    pole.visible = who !== fleet[0]; pole.position.set(who.x, 0.5, who.z);
-    homes.instanceMatrix.needsUpdate = cars.instanceMatrix.needsUpdate = cabs.instanceMatrix.needsUpdate = true;
+    who = !driving && fleet.includes(hovered) ? hovered : fleet[0]; const says = who === fleet[0] && (driving || Math.abs(me.v) > 0.3) ? `${me_()}: ${Math.round(Math.abs(me.v) * (trip.night ? 20 : 12))} km/h` : trip.night && who === fleet[0] ? 'Race car: on call' : who.userData.says; if (says !== told) tagged.el.textContent = told = says;
+    pole.visible = who !== fleet[0]; pole.position.set(who.x, UP + 0.7, who.z); homes.instanceMatrix.needsUpdate = roofs.instanceMatrix.needsUpdate = vents.instanceMatrix.needsUpdate = cars.instanceMatrix.needsUpdate = cabs.instanceMatrix.needsUpdate = true;
   };
   return s;
 }
 
-/* Shain, sculpted in Blender (tools/avatar): one rigged model, 3 high, soles at 0, facing the reader. It arrives after the page; until then pose() does nothing */
-const SIZE = 0.74;
+/* Shain as his own hero, sculpted in Blender (tools/avatar): one rigged model, 3 high, soles at 0, facing the reader. It arrives after the page; until then pose() does nothing.
+   A jacket worn open, white sleeves, heavy sneakers, and a helmet with a dark glass front on which two lights are his eyes. All of it is painted here, from where every point is on the body */
+const SIZE = 0.74, SUITS = [{ side: '#171430', trim: '#ffffff', glow: '#5ff0c4', sleeve: '#f6f6fb', lit: 0.45 }, { main: '#262c46', side: '#0c0e18', sleeve: '#4a5273', lit: 1.6 }];
+/* the suit goes with the section: its colour by day, and by night the colour of the lines that glow on the black one */
+const DYES = [['#3b4bff', '#8d98ff'], ['#ff7a33', '#ffa066'], ['#0e9dbd', '#5fdcf7'], ['#17a05c', '#5fe89c'], ['#ea3f95', '#ff8cc6'], ['#7440ff', '#b39cff'], ['#3b4bff', '#8d98ff']];
+const DYE = `uniform vec3 main_, side_, trim_, glow_, sleeve_, mood; uniform float level, change, lit, blink, night; varying vec3 vP; float px, on_, glass_;
+float line(float d, float w) { return 1. - smoothstep(w - px * .4, w + px, abs(d)); }
+float in_(float d) { return 1. - smoothstep(-px, px, d); }
+float seg(vec2 p, vec2 a, vec2 b) { p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
+float slab(vec2 p, vec2 h, float r) { p = abs(p) - h + r; return length(max(p, 0.)) + min(max(p.x, p.y), 0.) - r; }
+float code(vec2 q) { vec2 s = q; q.x = abs(q.x); return min(min(seg(q, vec2(.05, .042), vec2(.092, 0.)), seg(q, vec2(.05, -.042), vec2(.092, 0.))), seg(s, vec2(-.017, -.056), vec2(.017, .056))); } // </>
+vec3 dye(vec3 p) {
+  px = length(fwidth(p)) * .55; on_ = glass_ = 0.; float x = abs(p.x); vec3 c = main_;
+#ifdef MASK
+  vec2 q = vec2(atan(p.x, p.z) * .47, p.y - 2.4); float g = p.z > -.1 ? slab(q, vec2(.45, .185), .15) : 1.;
+  c = mix(c, trim_, max(in_(max(x - .058, 2.62 - p.y + .5 * min(0., p.z))), line(x - .1, .012) * step(2.6, p.y)));
+  float jaw = p.y - 2.11 - .07 * smoothstep(.25, -.3, p.z); c = mix(c, side_, in_(jaw)); c = mix(c, trim_, line(jaw - .02, .011) * step(.02, g));
+  on_ = step(.3, p.z) * in_(min(slab(vec2(x - .05, p.y - 2.06), vec2(.032, .01), .009), slab(vec2(x, p.y - 2.025), vec2(.05, .01), .009)));
+  c = mix(c, side_, in_(g - .02)); on_ = max(on_, line(g - .03, .0065) * (.35 + .65 * night));
+  if (g < .012) {
+    glass_ = in_(g); vec2 e = vec2(abs(q.x) - .15, q.y - .005); float open_ = max(.13, blink), d = slab(e, vec2(.052, .098 * open_), .046 * min(1., open_ * 1.6));
+    d = mix(d, max(d, dot(e, vec2(-.46, .888)) - .04), mood.z); vec2 h = e + vec2(0., .035); d = mix(d, max(abs(length(h) - .07) - .021, -h.y - .004), mood.x); d = mix(d, min(seg(e, vec2(.055, .068), vec2(-.045, 0.)), seg(e, vec2(.055, -.068), vec2(-.045, 0.))) - .02, mood.y); // his eyes: calm, set on something (z), happy (x), hurt (y)
+    c = mix(c, vec3(.012, .014, .035) + vec3(.03, .045, .1) * smoothstep(-.1, .2, q.y) + vec3(.05, .06, .1) * smoothstep(.02, .0, abs(q.x * .8 + q.y - .32) - .05), glass_); on_ = mix(on_, max(in_(d), mix(.28, .1, night) * smoothstep(.07, 0., d)), glass_);
+  }
+#else
+  vec2 u = vec2(x - .35, p.y - 1.62); float arm = dot(u, vec2(.523, -.852)), off = dot(u, vec2(.852, .523));
+  if (off > -.16 && arm > .0) { // sleeve, knitted cuff, glove
+    c = mix(main_, sleeve_, in_(.02 - arm)); c = mix(c, side_, line(arm - .02, .007) * .5); float run = line(p.z - .01, .011) * step(0., off) * step(arm, .47); c = mix(c, main_, run * (1. - night)); on_ = run * night;
+    c = mix(c, main_, in_(.505 - arm)); c = mix(c, trim_, max(line(arm - .53, .008), line(arm - .56, .008))); c = mix(c, side_, in_(.592 - arm)); on_ = max(on_, line(arm - .635, .008));
+  } else if (p.y < .4) { // sneakers
+    c = main_; c = mix(c, sleeve_, max(in_(.25 - p.z + .4 * max(0., p.y - .14)), in_(p.z + .1))); c = mix(c, trim_, line(dot(vec2(p.z - .06, p.y - .19), vec2(.55, .835)), .016) * step(-.05, p.z) * step(p.z, .2)); c = mix(c, side_, in_(.275 - p.y)); c = mix(c, main_, line(p.y - .325, .012));
+    c = mix(c, sleeve_, in_(p.y - .1 - .02 * smoothstep(.2, .4, p.z))); float strip = line(p.y - .05, .015); c = mix(c, main_, strip); on_ = strip * night;
+  } else if (p.y < .945) { // joggers
+    c = mix(side_, sleeve_, .07); float two = max(line(p.z - .03, .009), line(p.z + .015, .009)) * step(.2, x); c = mix(c, main_, two * (1. - night)); on_ = two * night;
+  } else {
+    float gap = x - mix(mix(.062, .105, smoothstep(1., 1.5, p.y)), .2, smoothstep(1.55, 1.9, p.y));
+    if (p.y < 1.052) { c = mix(side_, main_, max(line(p.y - .985, .009), line(p.y - 1.015, .009))); }
+    else if (p.z > .03 && gap < .0) { c = side_; on_ = line(code(vec2(p.x, p.y - 1.43) / .92), .0125) ; }
+    else {
+      if (p.z > .03) { c = mix(c, trim_, line(gap - .014, .012)); c = mix(c, side_, line(seg(vec2(x, p.y), vec2(.185, 1.12), vec2(.235, 1.235)), .011)); vec2 b = vec2(p.x - .205, p.y - 1.5); float hex = max(abs(b.y), abs(b.x) * .866 + abs(b.y) * .5); c = mix(c, trim_, in_(hex - .042)); c = mix(c, main_, line(hex - .027, .005)); }
+      else if (p.z < -.05) { vec2 b = vec2(p.x, p.y - 1.43); float hex = max(abs(b.y), x * .866 + abs(b.y) * .5) - .165; c = mix(c, side_, in_(hex)); on_ = max(line(hex - .004, .008), line(code(b / 1.3), .0125)); }
+      c = mix(c, side_, in_(1.8 - p.y));
+    }
+  }
+#endif
+  return mix(c, glow_, on_);
+}
+`;
 function figure(parent) {
-  const me = new T.Group(), rig = new T.Group(), bone = {}, skins = {}, night = { hair: '#2a2529', navy: '#34407c', denim: '#66718c', tee: '#24262e', board_dark: '#59627a', dark: '#2c2e37' }, deck = new T.Group(), rest = {}, Q = () => dummy.quaternion.clone().identity(), qa = Q(), qb = Q(), qc = Q(), S = V(0, 0, 0), E = V(0, 0, 0), D = V(0, 0, 0), P = V(0, 0, 0); let lids = null, hipY = 0, grown = 0; parent.add(me, deck); me.add(rig); // the board is not part of him: he gets off it in every set
+  const me = new T.Group(), rig = new T.Group(), bone = {}, skins = {}, face = [], hood = [], night = { hair: '#2a2529', dark: '#2c2e37' }, rest = {}, near = {}, /* where a bone is on the body, and from its parent */ Q = () => dummy.quaternion.clone().identity(), qa = Q(), qb = Q(), qc = Q(), S = V(0, 0, 0), E = V(0, 0, 0), D = V(0, 0, 0), P = V(0, 0, 0), eu = dummy.rotation.clone(), level = { value: 9 }, change = { value: 0 }; let lids = null, hipY = 0, grown = 0, masked = 1; parent.add(me); me.add(rig);
+  const [day_, dark_] = SUITS.map(q => Object.fromEntries(Object.entries(q).map(([k, c]) => [k, k === 'lit' ? c : new T.Color(c)]))), hues = DYES.map(q => q.map(c => new T.Color(c))), hue = [new T.Color(), new T.Color()], tint_ = new T.Color(), paint = { ...Object.fromEntries(['main_', 'side_', 'trim_', 'glow_', 'sleeve_'].map(k => [k, { value: new T.Color() }])), lit: { value: 0 }, night: { value: 0 }, mood: { value: V(0, 0, 0) }, blink: { value: 1 } };
+  const suit_ = (k, i, n, way) => { // k: 0 the day suit, 1 the night suit; way: how far from section i to section n
+    hue.forEach((c, e) => c.copy(hues[i][e]).lerp(hues[n][e], way)); paint.main_.value.copy(hue[0]).lerp(dark_.main, k); paint.side_.value.copy(day_.side).lerp(dark_.side, k); paint.trim_.value.copy(day_.trim).lerp(hue[1], k); paint.glow_.value.copy(day_.glow).lerp(hue[1], k); paint.sleeve_.value.copy(day_.sleeve).lerp(dark_.sleeve, k); paint.lit.value = mix(day_.lit, dark_.lit, k); paint.night.value = k; scarf.dye(tint_.copy(hue[0]).lerp(hue[1], k));
+  };
   new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).load(new URL('shain.glb', import.meta.url).href, ({ scene: model }) => {
-    model.traverse(o => { if (o.isBone) bone[o.name] = o; if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const m = o.isSkinnedMesh ? o.material : o.material = o.material.clone(); skins[m.name + (o.isSkinnedMesh ? '' : '_board')] = m; m.userData.day = m.color.clone(); if (m.name !== 'eye' && m.name !== 'shine') m.onBeforeCompile = sh => { sh.uniforms.rim = rim; sh.fragmentShader = 'uniform float rim;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(.6, .72, 1.) * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 4.) * rim;\n#include <opaque_fragment>'); }; if (o.morphTargetInfluences) lids = o.morphTargetInfluences; });
-    const parts = new Set(); model.traverse(o => { if (o.isBone) { const v = rest[o.name] = o.position.clone(); for (let p = o.parent; p.isBone; p = p.parent) v.add(p.position); } if (o.isMesh && !o.isSkinnedMesh) { while (o.parent !== model) o = o.parent; parts.add(o); } }); for (const o of parts) deck.add(o);
-    bone.head.scale.setScalar(1.14); skins.blue_board.emissive.set('#5b9dff'); hipY = bone.hips.position.y; for (const k of 'LR') { bone['legU' + k].rotation.order = 'ZYX'; bone['foot' + k].rotation.order = 'XZY'; }
-    const dress = () => { const dark = html.dataset.theme === 'dark'; for (const k in skins) { const n = night[k === 'dark_board' ? 'board_dark' : k]; if (n) dark ? skins[k].color.set(n) : skins[k].color.copy(skins[k].userData.day); } }; painters.push(dress); dress(); rig.add(model); dirty = true;
+    model.traverse(o => { if (!o.isBone) return; bone[o.name] = o; near[o.name] = o.position.clone(); const v = rest[o.name] = o.position.clone(); for (let p = o.parent; p.isBone; p = p.parent) v.add(p.position); });
+    model.traverse(o => {
+      if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const m = o.material, k = m.name, suit = k === 'suit' || k === 'mask', hides = ['skin', 'hair', 'eye', 'shine'].includes(k) ? 1 : k === 'mask' ? -1 : 0; skins[k] = m; m.userData.day = m.color.clone(); if (hides) (hides > 0 ? face : hood).push(o); if (o.morphTargetInfluences) lids = o.morphTargetInfluences;
+      const from = dummy.matrix.clone().makeTranslation(rest[o.skeleton.bones[0].name].x, rest[o.skeleton.bones[0].name].y, rest[o.skeleton.bones[0].name].z).multiply(o.skeleton.boneInverses[0]); // from the file's numbers to where the point is on the body
+      m.defines = { ...m.defines, ...(k === 'mask' && { MASK: 1 }) }; m.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, paint, { rim, level, change, bodily: { value: from } }); sh.vertexShader = 'uniform mat4 bodily; varying vec3 vP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = (bodily * vec4(position, 1.)).xyz;');
+        sh.fragmentShader = 'uniform float rim;\n' + DYE + sh.fragmentShader.replace('#include <color_fragment>', (hides ? `if (vP.y ${hides > 0 ? '<' : '>'} level) discard;\n` : '') + (suit ? 'diffuseColor.rgb *= dye(vP);\n' : '') + '#include <color_fragment>').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + (k === 'mask' ? '\nroughnessFactor = mix(roughnessFactor, mix(.07, .3, night), glass_);' : '')).replace('#include <opaque_fragment>', (hides ? 'outgoingLight += vec3(.5, .7, 1.) * 3. * change * smoothstep(.05, 0., abs(vP.y - level));\n' : '') + (suit ? 'outgoingLight += glow_ * on_ * lit;\n' : '') + (k === 'eye' || k === 'shine' ? '' : 'outgoingLight += vec3(.6, .72, 1.) * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 4.) * (rim + .06);\n') + '#include <opaque_fragment>');
+      }; m.customProgramCacheKey = () => k;
+    });
+    bone.head.scale.setScalar(1.14); scarf.neck.position.set(0, 0.4, -0.01); bone.chest.add(scarf.neck);
+    const dress = () => { const dark = html.dataset.theme === 'dark'; for (const k in skins) if (night[k]) dark ? skins[k].color.set(night[k]) : skins[k].color.copy(skins[k].userData.day); }; painters.push(dress); dress();
+    const show = () => { hipY = bone.hips.position.y; rig.add(model); dirty = true; }; renderer.compileAsync(model, camera, scene).then(show, show); // mask and face are both made ready first, so neither stops the page when it first shows
   });
-  /* go: 0 standing, 1 riding; way: -1 to 1, where to; air: 1 at the top of a jump; cheer: 1 with a fist up; beat: 1 while the song plays; fly: 1 off the ground, where the board lights up; eyes: 1 shut, below 0 wide open; sit: 1 on an edge, with his legs over it; walk: 1 walking, step: how far through his stride, in radians; tuck: 1 knees up; trail: 1 legs hanging behind him; turnTo, lift: how far the head turns and rises to face the reader */
-  return { me, rig, bone, deck, rest, get here() { return grown > 0.6; }, get grown() { return rig.scale.x; },
-  /* his hands on two points of the world, elbows out: call it after pose(). how: 0 to 1 */
-  hold(L, R, how) {
-    if (!hipY || how < 0.01) return; me.updateWorldMatrix(true, true); const big = me.scale.x * rig.scale.x; bone.chest.getWorldQuaternion(qa); qb.copy(qa).invert();
-    for (const [k, s, to] of [['L', 1, L], ['R', -1, R]]) {
-      const A = 0.3286, B = 0.4396; bone['armU' + k].getWorldPosition(S); D.subVectors(to, S).applyQuaternion(qb).divideScalar(big); const d = clamp(D.length(), 0.16, A + B - 0.004); D.normalize(); // in his chest's own axes
+  /* his scarf, by night: a ring round the neck and two tails that hang, lag behind him and stream out when he is fast */
+  const scarf = (() => {
+    const N = 9, at = [], col = [], idx = [], c = new T.Color(), blue = new T.Color('#8a8a9c'), tip = new T.Color('#ffffff'), ring = new T.BufferGeometry(), rp = [], ri = [];
+    for (let a = 0; a <= 28; a++) for (let b = 0; b <= 8; b++) { const u = a / 28 * Math.PI * 2, w = b / 8 * Math.PI * 2, R = 0.205 + 0.07 * Math.cos(w); rp.push(Math.sin(u) * R, 0.095 * Math.sin(w) - 0.05 * Math.cos(u), Math.cos(u) * R * 0.98); if (a < 28 && b < 8) { const q = a * 9 + b; ri.push(q, q + 9, q + 1, q + 1, q + 9, q + 10); } }
+    ring.setAttribute('position', new T.BufferAttribute(new Float32Array(rp), 3)); ring.setIndex(ri); ring.computeVertexNormals();
+    for (let k = 0; k < 2; k++) for (let i = 0; i <= N; i++) { c.copy(i > N - 2 ? tip : blue); for (let e = 0; e < 2; e++) { at.push(0, 0, 0); col.push(c.r, c.g, c.b); } if (i < N) { const q = (k * (N + 1) + i) * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
+    const geo = new T.BufferGeometry(), P_ = new T.BufferAttribute(new Float32Array(at), 3); geo.setAttribute('position', P_); geo.setAttribute('color', new T.BufferAttribute(new Float32Array(col), 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const cloth = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: 2 }), wool = new T.MeshStandardMaterial({ color: blue.clone(), roughness: 0.8 }), tails = new T.Mesh(geo, cloth), neck = new T.Mesh(ring, wool); for (const m of [tails, neck]) { m.castShadow = m.receiveShadow = true; m.visible = false; m.frustumCulled = false; } parent.add(tails);
+    const dirs = [0, 1].map(() => Array.from({ length: N + 1 }, () => V(0, -1, 0))), root = V(0, 0, 0), was = V(0, 0, 0), v = V(0, 0, 0), want = V(0, 0, 0), side = V(0, 0, 0), back = V(0, 0, 0), p = V(0, 0, 0);
+    return { neck, dye(c) { cloth.color.copy(c); wool.color.copy(c).multiplyScalar(0.4); }, blow(k, t, dt) { // k: 0 none, 1 all of it; after he has been put in his place
+      tails.visible = neck.visible = k > 0.02 && grown > 0.6; if (!tails.visible) return; const s = me.scale.x * rig.scale.x, L = 0.15 * s * k; neck.scale.setScalar(Math.max(0.01, k)); bone.chest.getWorldQuaternion(qa); back.set(0, 0, -1).applyQuaternion(qa); side.set(1, 0, 0).applyQuaternion(qa); bone.chest.localToWorld(root.set(0, 0.36, -0.2));
+      want.subVectors(root, was).divideScalar(Math.max(dt, 0.004)); was.copy(root); if (want.length() > 16) want.setLength(16); v.lerp(want, 1 - Math.exp(-9 * dt)); const fast = clamp(v.length() / 9);
+      for (let q = 0; q < 2; q++) { p.copy(root).addScaledVector(side, (q ? 0.07 : -0.07) * s); for (let i = 0; i <= N; i++) {
+        if (i) { const d = dirs[q][i], w = Math.sin(t * (2.2 + fast * 8) - i * 0.85 + q * 1.5) * (0.1 + (0.35 + 0.09 * i) * fast); want.copy(v).multiplyScalar(-0.3).clampLength(0, 1.7); want.y -= 0.75; want.addScaledVector(back, 0.42 - 0.03 * i).addScaledVector(side, w + (q ? 0.1 : -0.1)); want.y += w * fast; want.normalize(); d.lerp(want, 1 - Math.exp(-(15 - i) * dt)).normalize(); p.addScaledVector(d, L); if (p.y < 0.04) p.y = 0.04; }
+        const h = (0.075 + 0.025 * i / N) * s * k; for (let e = 0; e < 2; e++) { const g = (e ? h : -h), n = (q * (N + 1) + i) * 2 + e; P_.setXYZ(n, p.x + side.x * g, p.y + side.y * g, p.z + side.z * g); } } }
+      P_.needsUpdate = true; geo.computeVertexNormals(); } };
+  })();
+  const slerp = (o, x, y, z, k) => o.quaternion.slerp(qa.setFromEuler(eu.set(x, y, z, 'ZYX')), k);
+  return { me, rig, bone, rest, get here() { return grown > 0.6; }, get grown() { return rig.scale.x; }, get masked() { return masked; }, suit: suit_, hue, scarf,
+  /* his hands on two points of the world, elbows out: call it after pose(). how, howR: 0 to 1. A point out of reach is pointed at with a straight arm */
+  hold(L, R, how, howR = how, far = 0) { // far: 1 on a line, then he reaches past his helmet, a little to the side of it
+    if (!hipY || Math.max(how, howR) < 0.01) return; me.updateWorldMatrix(true, true); const big = me.scale.x * rig.scale.x; bone.chest.getWorldQuaternion(qa); qb.copy(qa).invert();
+    for (const [k, s, to, w] of [['L', 1, L, how], ['R', -1, R, howR]]) {
+      if (w < 0.01) continue; const long = 1 + 0.42 * far * w, A = 0.3494 * long, B = 0.3021 * long; for (const n of ['armL', 'hand']) bone[n + k].position.copy(near[n + k]).multiplyScalar(long); bone['armU' + k].getWorldPosition(S); D.subVectors(to, S).applyQuaternion(qb).divideScalar(big); const d = clamp(D.length(), 0.16, A + B - 0.004); D.normalize(); if (far) D.addScaledVector(P.set(s, 0, 0.3), 0.8 * far).normalize(); // in his chest's own axes
       const c = (A * A + d * d - B * B) / (2 * A * d); P.set(s, -0.55, -0.35); P.addScaledVector(D, -P.dot(D)).normalize(); E.copy(D).multiplyScalar(A * c).addScaledVector(P, A * Math.sqrt(Math.max(0, 1 - c * c))); // the elbow
-      P.copy(D).multiplyScalar(d).sub(E).normalize(); E.normalize(); qc.setFromUnitVectors(S.set(0.2 * s, -0.26, -0.02).normalize(), E); P.applyQuaternion(qc.clone().invert()); bone['armU' + k].quaternion.slerp(qc, how);
-      bone['armL' + k].quaternion.slerp(qc.setFromUnitVectors(S.set(0.17 * s, -0.39, 0.11).normalize(), P), how);
+      P.copy(D).multiplyScalar(d).sub(E).normalize(); E.normalize(); qc.setFromUnitVectors(S.set(0.195 * s, -0.29, -0.02).normalize(), E); P.applyQuaternion(qc.clone().invert()); bone['armU' + k].quaternion.slerp(qc, w);
+      bone['armL' + k].quaternion.slerp(qc.setFromUnitVectors(S.set(0.14 * s, -0.255, 0.08).normalize(), P), w);
     }
   },
-  pose({ go = 0, way = 0, air = 0, cheer = 0, beat = 0, fly = 0, eyes = 0, sit = 0, walk = 0, step = 0, tuck = 0, trail = 0, turnTo = 0, lift = 0, t = 0, dt = 1 }) {
-    if (!hipY) return; skins.glow_board.emissiveIntensity = mix(0.35, 3, fly); skins.blue_board.emissiveIntensity = fly * 1.1; grown = still ? 1 : Math.min(1, grown + dt * 1.6); rig.scale.setScalar(Math.max(0.001, ease(grown))); const nod = Math.sin(t * 4.71), breath = Math.sin(t * 1.7), out = Math.max(go, air), calm = 1 - out, listen = beat * calm * (1 - cheer), crouch = go * 0.13 + air * 0.2 + Math.abs(nod) * 0.02 * beat, turn = way * go;
-    const drop = 0.012 + crouch * (1 - sit) + walk * 0.05 * Math.abs(Math.sin(step)), lean = turn * 0.1 * go; bone.hips.position.set(lean - 0.03 * calm, hipY - drop, -0.05 * out); bone.hips.rotation.set(walk * 0.06, walk * 0.12 * Math.sin(step), 0);
-    for (const [k, s] of [['L', 1], ['R', -1]]) { // two-bone legs: the feet stay on the board, the knees find their place
-      const dx = s * (0.195 + 0.22 * out) - (s * 0.16 + bone.hips.position.x), dy = 0.93 - drop - 0.2 - walk * 0.17 * Math.max(0, Math.cos(step) * s) - tuck * (s === 1 ? 0.4 : 0.24), dz = -0.04 + (s === 1 ? 0.05 : -0.02) * calm + walk * 0.36 * Math.sin(step) * s + tuck * 0.12 - (-0.015 + bone.hips.position.z), A = 0.366, B = 0.368, D = Math.min(Math.hypot(dx, dy, dz), A + B - 0.001), side = Math.atan2(dx, dy), knee = Math.PI - Math.acos((A * A + B * B - D * D) / (2 * A * B)), hip = -Math.acos((A * A + D * D - B * B) / (2 * A * D)) - Math.atan2(dz, Math.hypot(dx, dy)), toe = s * (0.16 + 0.12 * out);
-      bone['legU' + k].rotation.set(hip, 0, side); bone['legL' + k].rotation.x = knee; bone['foot' + k].rotation.set(-hip - knee, toe, -side);
-      if (sit) { bone['legU' + k].rotation.set(mix(hip, -1.38, sit), 0, mix(side, s * 0.1, sit)); bone['legL' + k].rotation.x = mix(knee, 1.18 + Math.sin(t * 2.3 + s * 1.2) * 0.3, sit); bone['foot' + k].rotation.set(mix(-hip - knee, 0.22, sit), mix(toe, s * 0.12, sit), mix(-side, 0, sit)); }
-      if (trail) { bone['legU' + k].rotation.set(mix(hip, 0.12 + Math.sin(t * 2.6 + s) * 0.16, trail), 0, mix(side, s * 0.08, trail)); bone['legL' + k].rotation.x = mix(knee, 0.5 + Math.sin(t * 2.6 + s - 0.8) * 0.22, trail); bone['foot' + k].rotation.set(mix(-hip - knee, 0.5, trail), mix(toe, 0, trail), mix(-side, 0, trail)); }
+  /* where a line leaves his hand */
+  wrist(k, out) { return bone['hand' + k].localToWorld(out.set(k === 'L' ? 0.03 : -0.03, -0.09, 0.03)); },
+  /* go: 0 standing, 1 riding; way: -1 to 1, where to; air: 1 at the top of a jump; cheer: 1 with a fist up; beat: 1 while the song plays; eyes: 1 shut, below 0 wide open; sit: 1 on an edge, with his legs over it; squat: 1 on his heels, knees wide, one hand down; walk: 1 walking, step: how far through his stride, in radians; tuck: 1 knees up; trail: 1 legs hanging behind him, kick: 1 legs out in front; turnTo, lift: how far the head turns and rises to face the reader; mask: 1 on; drive: 1 with both hands on a wheel */
+  pose({ go = 0, way = 0, air = 0, cheer = 0, beat = 0, eyes = 0, sit = 0, squat = 0, walk = 0, step = 0, tuck = 0, trail = 0, kick = 0, turnTo = 0, lift = 0, mask = 1, drive = 0, mood = [0, 0, 0], t = 0, dt = 1 }) {
+    if (!hipY) return; grown = still ? 1 : Math.min(1, grown + dt * 1.6); rig.scale.setScalar(Math.max(0.001, ease(grown))); masked = still ? mask : clamp(masked + clamp(mask - masked, -dt / 0.45, dt / 0.45)); level.value = mix(1.875, 3.3, masked); change.value = +(masked > 0 && masked < 1); for (const o of face) o.visible = masked < 1; for (const o of hood) o.visible = masked > 0;
+    const nod = Math.sin(t * 4.71), breath = Math.sin(t * 1.7), out = Math.max(go, air) * (1 - squat), calm = 1 - Math.max(out, squat), listen = beat * calm * (1 - cheer), crouch = go * 0.13 + air * 0.2 + Math.abs(nod) * 0.02 * beat, turn = way * go;
+    const drop = 0.012 + (crouch * (1 - squat) + (0.44 - breath * 0.012) * squat) * (1 - sit) + walk * 0.05 * Math.abs(Math.sin(step)), lean = turn * 0.1 * go; bone.hips.position.set(lean - 0.03 * calm * (1 - sit), hipY - drop, -0.05 * out - 0.1 * squat); bone.hips.rotation.set(walk * 0.06, walk * 0.12 * Math.sin(step), 0);
+    for (const n of ['armLL', 'armLR', 'handL', 'handR']) bone[n].position.copy(near[n]);
+    for (const [k, s] of [['L', 1], ['R', -1]]) { // two-bone legs: the feet stay on the ground, the knees find their place
+      const U = bone['legU' + k], N = bone['legL' + k], F = bone['foot' + k], dx = s * (0.195 + 0.22 * out + 0.13 * squat) - (s * 0.16 + bone.hips.position.x), dy = 0.93 - drop - 0.2 - walk * 0.17 * Math.max(0, Math.cos(step) * s) - tuck * (s === 1 ? 0.4 : 0.24), dz = -0.04 + (s === 1 ? 0.05 : -0.02) * calm + (s === 1 ? 0.14 : -0.06) * squat + walk * 0.36 * Math.sin(step) * s + tuck * 0.12 - (-0.015 + bone.hips.position.z);
+      const A = 0.366, B = 0.368, D = Math.min(Math.hypot(dx, dy, dz), A + B - 0.001), side = Math.atan2(dx, dy), knee = Math.PI - Math.acos((A * A + B * B - D * D) / (2 * A * B)), hip = -Math.acos((A * A + D * D - B * B) / (2 * A * D)) - Math.atan2(dz, Math.hypot(dx, dy)), toe = s * (0.16 + 0.12 * out + 0.6 * squat);
+      U.quaternion.setFromEuler(eu.set(hip, 0, side, 'ZYX')); N.quaternion.setFromEuler(eu.set(knee, 0, 0)); if (squat) U.quaternion.premultiply(qa.setFromAxisAngle(P.set(dx, -dy, dz).normalize(), -s * 0.95 * squat)); // knees apart
+      F.quaternion.copy(U.quaternion).multiply(N.quaternion).invert().multiply(qa.setFromAxisAngle(P.set(0, 1, 0), toe));
+      const w = Math.sin(t * 1.9 + s * 1.3); if (sit) { slerp(U, -1.5 + s * 0.05, s * 0.3, s * 0.12, sit); slerp(N, 1.12 + w * 0.26, 0, 0, sit); slerp(F, 0.3 - w * 0.1, s * 0.1, 0, sit); }
+      if (trail) { slerp(U, 0.32 + s * 0.22, 0, s * 0.07, trail); slerp(N, 0.75 - s * 0.35, 0, 0, trail); slerp(F, 0.75, 0, 0, trail); }
+      if (kick) { slerp(U, -1.0 - s * 0.2, 0, s * 0.16, kick); slerp(N, 0.5 - s * 0.3, 0, 0, kick); slerp(F, 0.5, 0, 0, kick); }
     }
-    bone.spine.rotation.set(0.03 + out * 0.16 + sit * 0.07, turn * 0.22, -turn * 0.1 + 0.02 * calm); bone.chest.rotation.set(breath * 0.012 + out * 0.06, turn * 0.25, -0.03 * calm);
-    const face = 1 - go * 0.6; bone.neck.rotation.set(-out * 0.08 + nod * 0.05 * beat - lift * 0.22 * face, turn * 0.2 + turnTo * 0.4 * calm, 0); bone.head.rotation.set(-out * 0.12 + nod * 0.07 * beat - lift * 0.36 * face - trail * 0.42, turn * 0.42 + turnTo * 0.6 * calm + Math.sin(t * 0.43) * 0.06 * calm, 0.05 * calm + nod * 0.035 * beat);
+    bone.spine.rotation.set(0.03 + out * 0.16 + sit * 0.1 + squat * 0.42, turn * 0.22, -turn * 0.1 + 0.02 * calm); bone.chest.rotation.set(breath * 0.012 + out * 0.06 + squat * 0.2, turn * 0.25, -0.03 * calm);
+    const face_ = 1 - go * 0.6; bone.neck.rotation.set(-out * 0.08 - squat * 0.22 + nod * 0.05 * beat - lift * 0.22 * face_, turn * 0.2 + turnTo * 0.4 * calm + turnTo * 0.4 * squat, 0); bone.head.rotation.set(-out * 0.12 - squat * 0.34 + nod * 0.07 * beat - lift * 0.36 * face_, turn * 0.42 + turnTo * 0.6 * Math.max(calm, squat) + Math.sin(t * 0.43) * 0.06 * calm, 0.05 * calm + nod * 0.035 * beat);
     const arm = (k, s, up, fore, twist, bend) => { bone['armU' + k].rotation.set(fore, twist * s, up * s); bone['armL' + k].rotation.set(bend[0], 0, bend[1] * s); }, wave = Math.sin(t * 3.1) * 0.06 * go;
-    const lap = [-0.26, -0.46, -0.78, -0.42], onLap = (v, i) => mix(v, lap[i], sit), l = [mix(-0.3 + breath * 0.012, 0.62 + air * 0.5 + wave - turn * 0.12, out), mix(0.06, -0.15, out), mix(-0.32, -0.3, out), mix(-0.05, 0.1, out)].map(onLap), swing = walk * 0.62 * Math.sin(step); arm('L', 1, l[0], l[1] + swing, 0, [l[2] - walk * 0.45, l[3]]);
-    const up = [mix(-0.3 + breath * 0.012, 0.62 + air * 0.5 - wave + turn * 0.12, out), mix(0.02, -0.15, out), mix(-0.4, -0.3, out), mix(-0.05, 0.1, out)].map(onLap), ear = [1.42, -0.25, -0.35, 1.62], fist = [2.05 + nod * 0.05, -0.1, -0.1, -0.1], q = up.map((v, i) => mix(mix(v, ear[i], listen), fist[i], cheer)); arm('R', -1, q[0], q[1] - swing, 0, [q[2] - walk * 0.45, q[3]]);
-    if (lids) { const b = t % 4.3; lids[0] = eyes || (t ? Math.max(0, 1 - Math.abs(b - 0.12) / 0.09, t % 11 > 10.6 ? 1 - Math.abs(t % 11 - 10.75) / 0.09 : 0) : 0); }
+    const wheel_ = [-0.34, -0.82 + way * 0.16, -0.78, -0.34], wheelR = [-0.34, -0.82 - way * 0.16, -0.78, -0.34], lap = [-0.2, -0.32, -0.62, -0.5], down = [-0.62, -0.72, -0.12, -0.05], knee_ = [0.16, -0.62, -0.95, -0.3], to = (v, i, q) => mix(mix(v, lap[i], sit), q[i], squat), l = [mix(-0.3 + breath * 0.012, 0.62 + air * 0.5 + wave - turn * 0.12, out), mix(0.06, -0.15, out), mix(-0.32, -0.3, out), mix(-0.05, 0.1, out)].map((v, i) => mix(to(v, i, knee_), wheel_[i], drive)), swing = walk * 0.62 * Math.sin(step); arm('L', 1, l[0], l[1] + swing, 0, [l[2] - walk * 0.45, l[3]]);
+    const up = [mix(-0.3 + breath * 0.012, 0.62 + air * 0.5 - wave + turn * 0.12, out), mix(0.02, -0.15, out), mix(-0.4, -0.3, out), mix(-0.05, 0.1, out)].map((v, i) => to(v, i, down)), ear = [1.42, -0.25, -0.35, 1.62], fist = [2.05 + nod * 0.05, -0.1, -0.1, -0.1], q = up.map((v, i) => mix(mix(mix(v, ear[i], listen * (1 - drive)), fist[i], cheer), wheelR[i], drive)); arm('R', -1, q[0], q[1] - swing, 0, [q[2] - walk * 0.45, q[3]]);
+    const b = t % 4.3, shut = Math.max(0, eyes) || (t ? Math.max(0, 1 - Math.abs(b - 0.12) / 0.09, t % 11 > 10.6 ? 1 - Math.abs(t % 11 - 10.75) / 0.09 : 0) : 0); paint.blink.value = 1 - shut; paint.mood.value.lerp(P.set(...mood), 1 - Math.exp(-14 * dt)); if (lids) lids[0] = eyes < 0 ? eyes : shut;
   } };
 }
 
-/* 5. experience: a staircase read from the page's own list, the newest job on top: whose job, when, and what came of it. Shain climbs it from left to right with the scroll, oldest to newest; the tools on a step jump as he lands and can be thrown */
+/* 5. experience: a staircase read from the page's own list, the newest job on top: whose job, when, and what came of it. Shain climbs it from left to right with the scroll, oldest to newest; a step rises as he gets to it; the tools on it jump as he lands and can be thrown */
 function stairs() {
   const s = newSet(), g = s.group, items = [...document.querySelectorAll('.roles > li')], N = items.length, WIDE = 3.3, RISE = 0.76, DEEP = 3.2, TALL = 1.72;
   const years = li => { const all = li.dataset.when.split(','), from = all[0].slice(0, 4), end = all.at(-1).split(':')[1]; if (end === 'now') return `${from} to now`; const [y, m] = end.split('-').map(Number), to = m === 1 ? y - 1 : y; return +from === to ? from : `${from} to ${to}`; };
-  put(g, box(N * WIDE + 1.4, 0.3, DEEP + 1.4, 0.12), mat('plate'));
+  const plate = put(g, box(N * WIDE + 1.4, 0.3, DEEP + 1.4, 0.12), mat('plate')); let shore = 0; // the plate grows with the steps; shore: its right end
   const read = (li, q) => li.querySelector(q)?.textContent || '', tools = [];
   const steps = items.map((li, i) => {
     const high = (N - i) * RISE + 1.2, x = ((N - 1) / 2 - i) * WIDE, m = block(g, box(WIDE - 0.08, high, DEEP, 0.1), x, 0.3, 0);
@@ -609,33 +759,35 @@ function stairs() {
     }, 768); face.rotation.x = 0; face.position.set(0, high - TALL / 2 - 0.16, DEEP / 2 + 0.012);
     const icons = [...li.querySelectorAll('.more img')].map(e => e.getAttribute('src').split('/').pop().replace('.svg', ''));
     const go = () => { const [top, len] = tops[stops.findIndex(e => e.dataset.stop === 'stairs')]; scrollTo({ top: top + len * (1 - i / (N - 1)), behavior: still ? 'instant' : 'smooth' }); };
-    m.userData.click = go; li.addEventListener('click', go); const step = { li, m, face, high, x, press: 0, tools: [] };
+    m.userData.click = go; li.addEventListener('click', go); const step = { li, m, face, high, x, press: 0, rise: 0, tools: [] };
     icons.forEach((t, k) => { const key = block(g, box(0.58, 0.28, 0.58, 0.08, 0.9), x + (k - (icons.length - 1) / 2) * 0.62, 0.3 + high, 1.12); logo(key, t, 0.4, 0.28); key.userData.toy = { step }; tools.push(key); step.tools.push(key); }); return step;
   });
   const under = x => steps[N - 1 - Math.floor((x + N * WIDE / 2) / WIDE)], roof = q => 0.3 + q.high * q.m.scale.y - q.press * 0.14;
-  const ground = (x, z, y) => { const q = Math.abs(z) < DEEP / 2 && under(x); return q && y > roof(q) - 0.2 ? roof(q) : Math.abs(z) < DEEP / 2 + 0.7 && Math.abs(x) < N * WIDE / 2 + 0.7 ? 0.3 : 0; };
+  const ground = (x, z, y) => { const q = Math.abs(z) < DEEP / 2 && x < shore && under(x); return q && y > roof(q) - 0.2 ? roof(q) : Math.abs(z) < DEEP / 2 + 0.7 && x > -N * WIDE / 2 - 0.7 && x < shore ? 0.3 : 0; };
   const bump = (o, z0) => { // a step is a wall to whatever is lower than its top
     if (o.c.z > 7) { o.c.z = 7; o.v.z *= -0.4; } if (o.state === 'held') return; const q = Math.abs(o.c.z) < DEEP / 2 + 0.2 && under(o.c.x); if (!q || o.c.y > roof(q) - 0.2) return;
     if (z0 > DEEP / 2 || o.c.z > 1) { o.c.z = DEEP / 2 + 0.21; o.v.z = Math.max(1, -0.4 * o.v.z); } else { o.c.x = q.x - WIDE / 2 - 0.3; o.v.x = -0.5 * Math.abs(o.v.x); }
   };
-  const play = toys(tools, ground, bump); let ended = 0, behind = 0;
+  const play = toys(tools, ground, bump); let ended = 0, behind = 0, fresh = false; s.enter = (p, coming) => { fresh = !coming; for (const q of steps) q.rise = 0; };
   s.picks = [...steps.map(q => q.m), ...(still ? [] : tools)]; s.grab = m => { m.userData.body.wait = 4; play.grab(m); }; s.drop = play.drop; s.nudge = play.nudge; s.strike = play.strike; s.solid = play.solid; s.ground = ground; s.bump = bump; s.hop = m => { m.userData.body.wait = 2; play.hop(m); };
-  const land = q => { q.press = 1; keys.wave(g.position.x + q.x, 2.4); for (const m of q.tools) { const o = m.userData.body; if (o.state !== 'home') continue; play.wake(o); o.wait = 1; o.v.set(rnd() - 0.5, 5 + rnd() * 2.5, rnd() * 0.6); o.spin.set(rnd() * 12 - 6, 0, rnd() * 12 - 6); } };
+  const land = (q, flow) => { q.press = 1; pond.wave(g.position.x + q.x, 2.4); if (flow < 5) for (const m of q.tools) { const o = m.userData.body; if (o.state !== 'home') continue; play.wake(o); o.wait = 1; o.v.set(rnd() - 0.5, 5 + rnd() * 2.5, rnd() * 0.6); o.spin.set(rnd() * 12 - 6, 0, rnd() * 12 - 6); } };
   const dark = new T.Color('#0b0c0e'), light = new T.Color('#ffffff');
   // f counts steps climbed: a pause on each one, then the jump
   const along = f => { const i = Math.min(N - 1, Math.floor(f)), q = f - i, A = steps[N - 1 - i], B = steps[Math.max(0, N - 2 - i)], k = still ? Math.round(q) : clamp((q - 0.22) / 0.56); return { x: mix(A.x, B.x, k), y: mix(A.high, B.high, k), air: still ? 0 : Math.sin(Math.PI * k) }; };
-  /* he starts on the floor with the board on his back, and a glider picks him up from the last step */
-  const FOOT = -N * WIDE / 2 - 1.75, last = steps[0]; s.road = p => { const k = ease(clamp((p - 0.2) / 0.6)); return { x: mix(FOOT, last.x + 0.5, k), y: mix(0, roof(last) + 0.35, k), z: -0.35 }; };
-  s.act = { board: 'back', brisk: true, first: p => p > 0.03 ? 1 + Math.round(clamp(p) * (N - 1)) : 0, goal: p => 1 + Math.round(clamp(p) * (N - 1)), next: (cur, g) => Math.abs(g - cur) > 1 ? g : cur + Math.sign(g - cur), /* two steps behind the reader: one long jump */ wing: id => id === N, land: id => { if (id) land(steps[N - id]); }, node: id => { if (!id) return { x: FOOT, y: 0, z: -0.35 }; const q = steps[N - id]; return { x: q.x, y: roof(q), z: -0.35, edge: { x: q.x - WIDE / 2 + 0.05, z: -0.35 }, cheer: id === N ? ended : 0 }; } };
-  s.view = p => { const q = along(clamp(p) * (N - 1)), near = tall || flat; const end = ease(clamp((p - 0.84) / 0.16)); return { x: q.x * (near ? 0.9 : 0.8) - 2 * (1 - ease(clamp(p / 0.12))) - behind, y: (near ? q.y + 0.1 : q.y * 0.6 + 0.9) + end * 1.2, z: 0, az: mix(-24, 10, p), el: 17, w: near ? 10.5 : 13.6, h: (near ? 7 : 8.8) + end * 1.6 }; }; // at the end there is room for the glider
+  /* he lands on the floor and leaps from step to step; two behind the reader he skips one. leaps: never on a line here */
+  const FOOT = -N * WIDE / 2 - 1.75;
+  s.act = { leaps: true, first: p => p > 0.03 ? 1 + Math.round(clamp(p) * (N - 1)) : 0, goal: p => 1 + Math.round(clamp(p) * (N - 1)), next: (cur, g) => Math.abs(g - cur) > 1 ? g : cur + Math.sign(g - cur), land: (id, flow) => { if (id) land(steps[N - id], flow); }, node: id => { if (!id) return { x: FOOT, y: 0, z: -0.35 }; const q = steps[N - id]; return { x: q.x, y: roof(q), z: -0.35, cheer: id === N ? ended : 0 }; } };
+  s.view = p => { const q = along(clamp(p) * (N - 1)), near = tall || flat; const end = ease(clamp((p - 0.84) / 0.16)); return { x: q.x * (near ? 0.9 : 0.8) - 2 * (1 - ease(clamp(p / 0.12))) - behind, y: (near ? q.y + 0.1 : q.y * 0.6 + 0.9) + end * 0.9, z: 0, az: mix(-24, 10, p), el: 17, w: near ? 10.5 : 13.6, h: (near ? 7 : 8.8) + end * (near ? 1.6 : 3) }; }
   s.update = ({ p, a, t, dt }) => {
-    const f = clamp(p) * (N - 1), now = N - 1 - Math.round(f), up = i => still ? 1 : Math.max(0.01, ease(clamp((a - (N - 1 - i) * 0.06) * 3))); ended = damp(ended, +(p > 0.96), 6, dt); const him = trip.where(4), gap = him === null ? 0 : along(clamp(p) * (N - 1)).x * 0.8 - him; behind = damp(behind, gap - clamp(gap, -5, 4), 7, dt); // behind: how far the camera holds back for him
+    const f = clamp(p) * (N - 1), now = N - 1 - Math.round(f); ended = damp(ended, +(p > 0.96), 6, dt); const him = trip.where(s.group.position.x / GAP), gap = him === null ? 0 : along(clamp(p) * (N - 1)).x * 0.8 - him; behind = damp(behind, gap - clamp(gap, -5, 4), 7, dt); // behind: how far the camera holds back for him
+    const his = him === null || a < 1 ? null : Math.min(N - 1, (him + N * WIDE / 2) / WIDE - 0.5), reach = (his === null ? f : Math.max(his, Math.min(f, his + 1))) + 0.7; /* one step ahead of him at most: more would stand behind the text */ let up = 0; steps.forEach((q, i) => { const want = +(a > 0.55 && N - 1 - i <= reach); q.gone = !want; q.rise = fresh || still ? want : damp(q.rise, want, 8, dt); up += q.rise; }); fresh = false;
+    { const w = up * WIDE + 1.4; shore = w - 0.7 - N * WIDE / 2; plate.visible = up > 0.02; plate.scale.x = w / (N * WIDE + 1.4); plate.position.x = shore - w / 2; }
     steps.forEach((q, i) => {
-      q.press = damp(q.press, 0, 7, dt); q.m.scale.y = up(i); q.m.position.y = 0.3 - q.press * 0.14; q.m.userData.on = +(i === now || hovered === q.m); q.face.material.color.copy(dark).lerp(light, still ? q.m.userData.on : q.m.userData.glow);
+      q.press = damp(q.press, 0, 7, dt); q.m.scale.y = Math.max(0.01, ease(q.rise)); q.m.visible = q.rise > 0.02; q.m.position.y = 0.3 - q.press * 0.14; q.m.userData.on = +(i === now || hovered === q.m); q.face.material.color.copy(dark).lerp(light, still ? q.m.userData.on : q.m.userData.glow);
       q.face.material.opacity = clamp(2.35 - Math.abs(i - N + 1 + f)); // names that would be cut off by the edge fade out first
       const open = i === now; if (q.li.classList.contains('is-on') !== open) q.li.classList.toggle('is-on', open);
     });
-    for (const m of tools) { const o = m.userData.body; o.home.y = roof(o.step) + o.h / 2; if (o.state === 'home') { o.c.copy(o.home); o.was = true; } m.userData.on = +(o.state === 'held' || hovered === m); }
+    for (const m of tools) { const o = m.userData.body; if (o.step.gone && o.state === 'loose' && !o.flung) play.send(o, o.home, o.flat, 'home', 0, 0.22); m.visible = o.state !== 'home' || o.step.rise > 0.3; o.home.y = roof(o.step) + o.h / 2; if (o.state === 'home') { o.c.copy(o.home); o.was = true; } m.userData.on = +(o.state === 'held' || hovered === m); }
     play.move(dt);
   };
   return s;
@@ -644,7 +796,7 @@ function stairs() {
 /* 6. the stack: 24 tools, 24 keys */
 function keyboard() {
   const s = newSet(), g = s.group, tools = [...document.querySelectorAll('.tools [data-icon]')];
-  put(g, box(12.4, 0.5, 5.1, 0.2), mat('plate'));
+  put(g, box(12.4, 0.5, 5.1, 0.2), mat('plate')); let hue = C.accent; const under = decal(g, 25, 15, 0.075, (c, w, h) => { const ring = c.createRadialGradient(0, 0, h * 0.12, 0, 0, h * 0.5); for (const [at, a] of [[0, 1], [0.25, 0.75], [0.5, 0.32], [0.75, 0.08], [1, 0]]) ring.addColorStop(at, `rgba(${[hue.r, hue.g, hue.b].map(v => Math.round(255 * v ** (1 / 2.2)))}, ${a})`); c.setTransform(w / h, 0, 0, 1, w / 2, h / 2); c.fillStyle = ring; c.fillRect(-h, -h, h * 2, h * 2); c.setTransform(1, 0, 0, 1, 0, 0); }, 512); under.layers.set(1); /* light, so the contact shadows leave it out */ painters.push(() => { hue = C.accent.clone(); under.userData.redraw(); }); // the light under it
   s.ground = (x, z) => Math.abs(x) < 5.9 && Math.abs(z) < 2.2 ? 1.2 : Math.abs(x) < 6.2 && Math.abs(z) < 2.55 ? 0.5 : 0;
   let call = -1, asked = 0; const capGeo = box(1.34, 0.8, 1.34, 0.15, 0.84); // call: the key that was clicked
   const keys = tools.map((el, i) => {
@@ -653,11 +805,11 @@ function keyboard() {
     s.picks.push(m); m.userData.click = () => { m.userData.hit = 1; call = i; }; label(s, el.textContent, () => tmp.copy(m.position).setY(m.position.y + 1.5), { key: true, show: () => hovered === m });
     return { m, at: rnd() * 0.45, from: 5 + rnd() * 5, turn: (rnd() - 0.5) * 3 };
   });
-  /* he drops onto the keys and hops from one to the next, to any key you click, and at the end to the one with his board */
+  /* he drops onto the keys and hops from one to the next, to any key you click, and to the last one at the end */
   const PATH = [17, 8, 1, 10, 19, 12, 3, 13, 22, 14, 5, 15, 7], topOf = m => ({ hop: 1, x: m.position.x, y: m.position.y + 0.8, z: m.position.z });
-  s.act = { board: 'park', brisk: true, park: () => topOf(keys[7].m), first: p => Math.round(clamp(p) * (PATH.length - 1)), goal: p => { if (Math.abs(p - asked) > 0.03) call = -1; if (call < 0) asked = p; return call < 0 ? Math.round(p * (PATH.length - 1)) : 100 + call; }, next: (cur, g) => g > 99 || cur > 99 || Math.abs(g - cur) > 2 ? g : cur + Math.sign(g - cur),
-    land: id => { const m = keys[id > 99 ? id - 100 : PATH[id]].m; m.userData.hit = 1; }, node: id => { const n = topOf(keys[id > 99 ? id - 100 : PATH[id]].m); if (id === PATH.length - 1 || id === 107) n.y += 0.305 * 0.74; return n; } };
-  s.view = p => ({ x: 0, y: 0.6, z: 0, az: mix(-28, 14, p), el: mix(38, 50, p), w: 14.2, h: 8.4 });
+  s.act = { first: p => Math.round(clamp(p) * (PATH.length - 1)), goal: p => { if (Math.abs(p - asked) > 0.03) call = -1; if (call < 0) asked = p; return call < 0 ? Math.round(p * (PATH.length - 1)) : 100 + call; }, next: (cur, g) => g > 99 || cur > 99 || Math.abs(g - cur) > 2 ? g : cur + Math.sign(g - cur),
+    land: id => { const m = keys[id > 99 ? id - 100 : PATH[id]].m; m.userData.hit = 1; }, node: id => topOf(keys[id > 99 ? id - 100 : PATH[id]].m) };
+  s.view = p => ({ x: 0, y: tall ? 0.6 : 1.3, z: 0, az: mix(-28, 14, p), el: mix(38, 50, p), w: 15.2, h: tall ? 8.4 : 10.4 });
   s.update = ({ a, t, dt }) => keys.forEach(({ m, at, from, turn }, i) => {
     const e = still ? 1 : 1 - (1 - clamp((a - at) * 1.9)) ** 3, u = m.userData, wave = still ? 0 : Math.max(0, Math.sin(t * 1.6 - i % 8 * 0.45 - Math.floor(i / 8) * 0.6) - 0.86) * 1.6;
     u.hit = damp(u.hit || 0, 0, 5, dt); const under = s.foot && Math.abs(s.foot.x - m.position.x) < 0.74 && Math.abs(s.foot.z - m.position.z) < 0.74; u.press = damp(u.press || 0, hovered === m || under ? 1 : 0, 14, dt);
@@ -673,13 +825,13 @@ function enterKey() {
   put(g, box(10.6, 0.5, 5.6, 0.25), mat('plate')); s.ground = (x, z) => Math.abs(x) < 4.85 && Math.abs(z - 0.95) < 1.5 ? 1.7 : Math.abs(x) < 4.85 && Math.abs(z + 1.65) < 0.8 ? 1.3 : Math.abs(x) < 5.3 && Math.abs(z) < 2.8 ? 0.5 : 0;
   const key = (w, h, d, x, z, from, text, size, href) => {
     const m = block(g, box(w, h, d, 0.2, 0.9), x, 0.4, z, from);
-    word(m, text, w * 0.8, w * 0.8 * size, h, () => from === 'accent' ? '#ffffff' : '#0b0c0e', 0.72);
+    word(m, text, w * 0.8, w * 0.8 * size, h, () => '#0b0c0e', 0.72);
     m.userData.click = () => { location.href = href; }; s.picks.push(m); return m;
   };
   const keys = links.map((a, i) => key(3.1, 0.9, 1.6, (i - 1) * 3.3, -1.65, 'block', a.textContent, 0.25, a.href));
   keys.push(key(9.7, 1.3, 3, 0, 0.95, 'accent', 'Email me \u21b5', 0.2, document.querySelector('#contact .btn').href));
-  s.act = { board: 'park', goal: () => 0, node: () => ({ x: 3.95, y: keys.at(-1).position.y + 1.3, z: 2.16, sit: 1, size: 1.05 }), says: innerWidth < 1024 ? ['That\u2019s it.', 'Email me?'] : ['That\u2019s the tour.', 'Email me?'] };
-  s.view = p => ({ x: 0, y: 0.6, z: 0, az: mix(-26, -12, p), el: 40, w: 12.6, h: 7 });
+  s.act = { goal: () => 0, node: () => ({ x: 3.95, y: keys.at(-1).position.y + 1.3, z: 2.16, sit: 1, turn: -0.55, size: 1.05 }), says: innerWidth < 1024 ? ['That\u2019s it.', 'Email me?'] : ['That\u2019s the tour.', 'Email me?'] };
+  s.view = p => ({ x: 0, y: 1, z: 0, az: mix(-26, -12, p), el: 40, w: 12.6, h: 7.8 });
   s.update = ({ t, dt }) => keys.forEach((m, i) => { const u = m.userData, wave = still ? 0 : Math.max(0, Math.sin(t * 1.3 - i * 0.5) - 0.9) * 1.8; u.press = damp(u.press || 0, hovered === m || (s.foot && m === keys.at(-1)) ? 1 : 0, 12, dt); m.position.y = 0.4 - u.press * 0.28 - wave; });
   return s;
 }
@@ -695,40 +847,28 @@ const sign = (() => {
     c.font = `600 ${ch * 0.8}px "IBM Plex Sans", sans-serif`; c.letterSpacing = `${-ch * 0.03}px`; const wide = c.measureText(text).width; if (wide > cw * 0.96) c.font = `600 ${ch * 0.8 * cw * 0.96 / wide}px "IBM Plex Sans", sans-serif`;
     c.fillStyle = '#' + C[colour].getHexString(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch * 0.54);
   }, innerWidth < 1024 ? 1024 : 2048);
-  const base = make('line'), fill = make('accent'); painters.push(() => { text = ''; });
+  const base = make('path'), fill = make('path'); painters.push(() => { text = ''; });
   return Object.assign((i, x, alpha) => {
     base.visible = alpha > 0.01; fill.visible = false; if (!base.visible) return;
-    if (names[i + 1] !== text) { text = names[i + 1]; use(i); base.userData.redraw(); use(i + 1); fill.userData.redraw(); }
-    const mid = (i + 0.5) * GAP, f = clamp((x - mid + w / 2) / w); base.position.set(mid, 0.012, -d * 0.72); base.material.opacity = alpha * 0.55;
+    if (names[i + 1] !== text) { text = names[i + 1]; use(i + 1); base.userData.redraw(); fill.userData.redraw(); }
+    const mid = (i + 0.5) * GAP, f = clamp((x - mid + w / 2) / w); base.position.set(mid, 0.012, -d * 0.72); base.material.opacity = alpha * 0.2;
     fill.visible = f > 0.002; fill.scale.x = f || 1; fill.material.map.repeat.x = f || 1; fill.position.set(mid - w / 2 + w * f / 2, 0.016, -d * 0.72); fill.material.opacity = alpha;
   }, { flat: [base, fill] });
 })();
-/* the glider that takes him from the last step to the stack: a sail with a frame under it. Its origin is the bar he holds, its nose points to +z */
-function glider(parent) {
-  const g = new T.Group(), NU = 28, NV = 8, at = [], index = []; parent.add(g); g.visible = false;
-  for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) { const u = i / NU * 2 - 1, w = Math.abs(u), v = j / NV, nose = 1.45 - w * 1.75 - w * w * 0.25, tail = -0.75 - 0.3 * w + 0.22 * Math.sin(Math.PI * Math.min(1, w * 1.0)); at.push(u * 2.9, 1.42 + 0.3 * Math.sin(Math.PI * v) * (1 - w * 0.6) + 0.22 * Math.sin(Math.PI * Math.min(1, w * 1.15)) + w * 0.12, mix(nose, tail, v)); if (i < NU && j < NV) { const q = i * (NV + 1) + j; index.push(q, q + 1, q + NV + 1, q + 1, q + NV + 2, q + NV + 1); } }
-  const geo = new T.BufferGeometry(), paint = new T.BufferAttribute(new Float32Array(at.length), 3); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(at), 3)); geo.setAttribute('color', paint); geo.setIndex(index); geo.computeVertexNormals();
-  const sail = put(g, geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: 2 })); sail.frustumCulled = false;
-  painters.push(() => { for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) { const w = Math.abs(i / NU * 2 - 1), c = w > 0.3 && w < 0.52 ? C.block : C.accent; paint.setXYZ(i * (NV + 1) + j, c.r, c.g, c.b); } paint.needsUpdate = true; });
-  const tube = (ax, ay, az, bx, by, bz, r, m = 'plate') => { const a = V(ax, ay, az), b = V(bx, by, bz), o = put(g, new T.CylinderGeometry(r, r, a.distanceTo(b), 10), mat(m)); o.position.addVectors(a, b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), b.sub(a).normalize()); };
-  for (const s of [-1, 1]) { tube(0, 1.42, 1.45, s * 2.9, 1.6, -0.55, 0.055); tube(0, 1.5, 0.1, s * 0.62, 0, 0, 0.032); } tube(0, 1.42, 1.45, 0, 1.46, -0.95, 0.045); tube(-0.62, 0, 0, 0.62, 0, 0, 0.042, 'grey');
-  return g;
-}
-
-/* Shain as a rag doll: 14 balls joined by rods, in world units. Picked up by any part, thrown or knocked over he goes limp, and the board rolls off if he was on it (`owns`); a moment later he hops back to where he was.
+/* Shain as a rag doll: 14 balls joined by rods, in world units. Picked up by any part, thrown or knocked over he goes limp; a moment later he hops back to where he was.
    shortcut: shortest distances and a bend direction stand in for real joints, angle limits if a pose ever looks broken */
-function ragdoll({ me, rig, bone, deck, rest }) {
+function ragdoll({ me, rig, bone, rest }) {
   const Q = () => dummy.quaternion.clone().identity(), balls = {}, rods = [], turn = {}, seen = {}, a = V(0, 0, 0), b = V(0, 0, 0), side = V(0, 0, 0), up = V(0, 0, 0), front = V(0, 0, 0), hips = V(0, 0, 0), chest = V(0, 0, 0), face = V(0, 0, 0), hold = V(0, 0, 0), pull = V(0, 0, 0), from = V(0, 0, 0), sweep = V(0, 0, 0), swing = Q(), was = Q(), base = Q();
   const ball = (name, x, y, z, r, on, w) => { balls[name] = { name, at: V(x, y, z), r, on, w, off: V(x, y, z).sub(rest[on]), c: V(0, 0, 0), was: V(0, 0, 0), v: V(0, 0, 0), spin: V(0, 0, 0), state: 'loose', tall: 0 }; };
   const join = (p, q, lo = 1, hi = lo, stiff = 1) => { const d = balls[p].at.distanceTo(balls[q].at); rods.push({ p: balls[p], q: balls[q], lo: d * lo, hi: d * hi, stiff }); }, apart = (p, q, d) => rods.push({ p: balls[p], q: balls[q], lo: d, hi: 99, stiff: 0.6 });
-  for (const [k, s] of [['L', 1], ['R', -1]]) { ball('hip' + k, 0.16 * s, 0.93, -0.015, 0.17, 'hips', 0.5); ball('sh' + k, 0.36 * s, 1.62, 0, 0.17, 'chest', 0.7); ball('el' + k, 0.56 * s, 1.36, -0.02, 0.1, 'armU' + k, 1.3); ball('ha' + k, 0.73 * s, 0.97, 0.09, 0.1, 'armL' + k, 1.3); ball('kn' + k, 0.175 * s, 0.565, 0.012, 0.12, 'legU' + k, 1.1); ball('fo' + k, 0.195 * s, 0.12, 0.03, 0.12, 'legL' + k, 1.1); }
+  for (const [k, s] of [['L', 1], ['R', -1]]) { ball('hip' + k, 0.16 * s, 0.93, -0.015, 0.17, 'hips', 0.5); ball('sh' + k, 0.35 * s, 1.62, 0, 0.17, 'chest', 0.7); ball('el' + k, 0.545 * s, 1.33, -0.02, 0.1, 'armU' + k, 1.3); ball('ha' + k, 0.73 * s, 0.97, 0.09, 0.1, 'armL' + k, 1.3); ball('kn' + k, 0.175 * s, 0.565, 0.012, 0.12, 'legU' + k, 1.1); ball('fo' + k, 0.195 * s, 0.12, 0.03, 0.12, 'legL' + k, 1.1); }
   ball('back', 0, 1.3, -0.16, 0.13, 'spine', 0.7); ball('hood', 0, 1.76, -0.14, 0.13, 'chest', 0.7); ball('head', 0, 2.5, 0.02, 0.53, 'head', 0.8);
   const core = ['hipL', 'hipR', 'shL', 'shR', 'back', 'hood']; core.forEach((p, i) => core.slice(i + 1).forEach(q => join(p, q))); join('head', 'back', 0.94, 1.03);
   for (const k of 'LR') { join('head', 'sh' + k, 0.98, 1.02); join('sh' + k, 'el' + k); join('el' + k, 'ha' + k); join('hip' + k, 'kn' + k); join('kn' + k, 'fo' + k); apart('sh' + k, 'ha' + k, 0.32); apart('hip' + k, 'fo' + k, 0.55); apart('sh' + k, 'kn' + k, 0.8); apart('head', 'fo' + k, 1.3); apart('head', 'ha' + k, 0.52); apart('head', 'kn' + k, 0.62); apart('back', 'el' + k, 0.42); apart('back', 'ha' + k, 0.3); }
   apart('knL', 'knR', 0.26); apart('foL', 'foR', 0.24); apart('haL', 'haR', 0.2);
   const firm = rods.length; for (const [k, j] of ['LR', 'RL']) { for (const p of ['el', 'ha']) for (const q of ['sh' + k, 'hip' + k, 'back']) join(q, p + k); for (const p of ['kn', 'fo']) for (const q of ['hip' + k, 'hip' + j, 'sh' + k]) join(q, p + k); } const muscles = rods.splice(firm); // soft, and like real ones they pull at both ends: nothing moves him but gravity, the hand and what he hits
-  const all = Object.values(balls), board = { c: V(0, 0, 0), v: V(0, 0, 0), q: Q(), spin: V(0, 0, 0) }, mid = (o, p, q) => o.addVectors(balls[p].c, balls[q].c).multiplyScalar(0.5);
-  let state = '', owns = true, held = null, age = 0, calm = 0, size = 1, hard = 0, rang = 0, lain = 0, span = 1, edge = [-1, 1], home = { group: { position: V(0, 0, 0) } };
+  const all = Object.values(balls), mid = (o, p, q) => o.addVectors(balls[p].c, balls[q].c).multiplyScalar(0.5);
+  let state = '', held = null, age = 0, calm = 0, size = 1, hard = 0, rang = 0, lain = 0, span = 1, edge = [-1, 1], home = { group: { position: V(0, 0, 0) } };
   const floor = (x, z, y) => home.ground?.(x - home.group.position.x, z, y) || 0;
   const fence = (c, v) => { const x = c.x - home.group.position.x; if (Math.abs(x) > 15) { c.x += clamp(x, -15, 15) - x; v.x *= -0.4; } if (c.z < -7 || c.z > 8) { c.z = clamp(c.z, -7, 8); v.z *= -0.4; } };
   /* the edges of the screen and of the text are walls, so he never flies out of sight */
@@ -766,11 +906,7 @@ function ragdoll({ me, rig, bone, deck, rest }) {
       if (o.low || o.rests) { const f = Math.exp(-7 * h); o.v.x *= f; o.v.z *= f; if (fall < -4) { o.v.y = -fall * 0.25; hit = Math.max(hit, -fall); } }
       fence(o.c, o.v); if (state === 'loose') rim(o.c, o.v, o.r * size, h); if (home.bump) { o.state = state; o.tall = o.r * size * 2; const x = home.group.position.x; o.c.x -= x; b.copy(o.c); home.bump(o, o.was.z); o.c.sub(b).clampLength(0, 6 * h).add(b); o.c.x += x; }
     }
-    if (hit > 7) { hard = Math.max(hard, hit); if (t - rang > 0.5) { rang = t; keys.wave(hips.x, hips.z); } }
-    if (!owns) return; /* the board lands on its wheels and rolls on */
-    const { c, v, q, spin } = board; v.y -= 24 * h; c.addScaledVector(v, h); fence(c, v); rim(c, v, 0.5 * size, h); const w = spin.length(); if (w > 0.01) q.premultiply(swing.setFromAxisAngle(a.copy(spin).divideScalar(w), w * h)).normalize();
-    dummy.matrix.makeRotationFromQuaternion(q); const e = dummy.matrix.elements, low = floor(c.x, c.z, c.y) + (Math.abs(e[1]) * 0.95 + Math.abs(e[5]) * 0.155 + Math.abs(e[9]) * 0.3 + e[5] * 0.15) * size;
-    if (c.y < low) { c.y = low; v.y = v.y < -2 ? v.y * -0.35 : 0; spin.multiplyScalar(Math.exp(-9 * h)); a.set(e[0], 0, e[2]).normalize(); const along = a.dot(v), y = v.y; v.lerp(a.multiplyScalar(along), 1 - Math.exp(-6 * h)); v.multiplyScalar(Math.exp(-0.5 * h)); v.y = y; q.slerp(swing.setFromUnitVectors(a.set(e[4], e[5], e[6]), b.set(0, 1, 0)).multiply(q), 1 - Math.exp(-8 * h)); }
+    if (hit > 7) { hard = Math.max(hard, hit); if (t - rang > 0.5) { rang = t; pond.wave(hips.x, hips.z); } }
   };
   const aim = (name, parent, p, q) => { a.subVectors(balls[q].at, balls[p].at).normalize().applyQuaternion(turn[parent]); b.subVectors(balls[q].c, balls[p].c).normalize(); turn[name].copy(swing.setFromUnitVectors(a, b)).multiply(turn[parent]); };
   const dress = () => { // the bones follow the balls
@@ -780,18 +916,16 @@ function ragdoll({ me, rig, bone, deck, rest }) {
     for (const k of 'LR') { aim('armU' + k, 'chest', 'sh' + k, 'el' + k); aim('armL' + k, 'armU' + k, 'el' + k, 'ha' + k); aim('legU' + k, 'hips', 'hip' + k, 'kn' + k); aim('legL' + k, 'legU' + k, 'kn' + k, 'fo' + k); }
     for (const n in turn) { const o = bone[n]; o.quaternion.copy(o.parent.isBone ? was.copy(turn[o.parent.name]).invert() : was.identity()).multiply(turn[n]); }
     for (const k of 'LR') bone['foot' + k].quaternion.identity(); bone.hips.position.copy(hips).divideScalar(size).add(a.set(0, 0.05, 0.015).applyQuaternion(turn.hips));
-    if (owns) { deck.position.copy(board.c); deck.quaternion.copy(board.q); deck.scale.setScalar(size); }
   };
   for (const n of ['hips', 'spine', 'chest', 'neck', 'head', 'armUL', 'armLL', 'legUL', 'legLL', 'armUR', 'armLR', 'legUR', 'legLR']) turn[n] = Q(); for (const n in bone) seen[n] = Q();
   const hipsAt = V(0, 0, 0), hipsTo = Q();
   const rise = () => { me.updateWorldMatrix(true, true); for (const n in bone) seen[n].copy(bone[n].quaternion); bone.hips.getWorldPosition(hipsAt); bone.hips.getWorldQuaternion(hipsTo); state = 'up'; age = 0; span = -1; };
   return {
-    get on() { return state !== ''; }, get down() { return state === 'held' || state === 'loose'; }, get owns() { return owns && (state === 'held' || state === 'loose'); }, hips, turn, rise, along(d) { if (state === 'up') hipsAt.add(d); }, /* he gets up on the move */
+    get on() { return state !== ''; }, get down() { return state === 'held' || state === 'loose'; }, stop() { state = ''; held = null; bone.hips.quaternion.identity(); }, hips, turn, rise, along(d) { if (state === 'up') hipsAt.add(d); }, /* he gets up on the move */
     get eyes() { return state === 'held' ? -0.45 : state === 'loose' ? (hard > 9 && calm > 0.05 ? 1 : -0.35) : 0; }, // wide open in the air, shut after a hard landing
-    fall(set, v, at, board_ = true) { // from the pose he is in; v: the push, strongest at the height `at`; board_: he is standing on it
-      home = set; owns = board_; const i = sets.indexOf(set), side = sideOf(i), { cx, fw } = room(i); edge = [side === 'left' ? 2 * cx - fw + 0.1 : -1, side === 'right' ? 2 * cx + fw - 0.1 : 1]; me.updateWorldMatrix(true, true); size = me.scale.x * rig.scale.x; hard = calm = age = lain = 0; state = 'loose';
+    fall(set, v, at) { // from the pose he is in; v: the push, strongest at the height `at`
+      home = set; const i = sets.indexOf(set), side = sideOf(i), { cx, fw } = room(i); edge = [side === 'left' ? 2 * cx - fw + 0.1 : -1, side === 'right' ? 2 * cx + fw - 0.1 : 1]; me.updateWorldMatrix(true, true); size = me.scale.x * rig.scale.x; hard = calm = age = lain = 0; state = 'loose';
       for (const o of all) { bone[o.on].localToWorld(o.c.copy(o.off)); o.v.copy(v).multiplyScalar(at === undefined ? 1 : clamp(1.15 - Math.abs(o.c.y - at) / 2.4, 0.15, 1)); o.low = false; } frame(base, 'shL', 'shR');
-      if (owns) { board.c.copy(deck.position); board.q.copy(deck.quaternion); board.v.copy(v).multiplyScalar(-0.25).setY(1.5); board.spin.set(rnd() * 4 - 2, rnd() * 4 - 2, rnd() * 4 - 2); }
     },
     grab() { ray.setFromCamera(cursor, camera); let best = 9; for (const o of all) { const d = ray.ray.distanceToPoint(o.c) - o.r * size; if (d < best) { best = d; held = o; } } if (held === balls.back) held = balls.hood; /* by the middle he would turn over */ state = 'held'; sweep.set(0, 0, 0); camera.getWorldDirection(face); from.copy(held.c); hold.set(0, 0, 0); hold.subVectors(held.c, reach(pull)); },
     drop() { // he flies on the way the hand was moving, turning head over heels. shortcut: 20 is as fast as the screen is wide enough for
@@ -816,163 +950,183 @@ function ragdoll({ me, rig, bone, deck, rest }) {
   };
 }
 
-/* Shain takes the reader through the world: on his skateboard from set to set, on foot inside them. ROADS: where the board stops in a set, by the scroll through it (between the steps and the stack it is a glider) */
+/* Shain takes the reader through the world: on a line from set to set, on foot inside them. The scroll says where he should be, but he has a clock of his own:
+   between two sets he swings along with the camera, at his own pace, and a move that has begun is always finished. Only out of sight he takes a short cut */
 const setOf = kind => sets[stops.findIndex(e => e.dataset.stop === kind)];
-const ROADS = {
-  platform: () => tall ? { x: -4.5, z: 3.1, size: 1.5 } : { x: 6.3, z: 2.75, size: 1.12 },
-  migration: p => { const x = mix(-4.4, 4.4, ease(p)); return { x, z: x < 0.6 ? 0.5 * clamp((-2 - x) / 2.4) : 6.9 * ease((x - 0.6) / 3.8) }; },
-  layers: () => ({ x: 1.2, z: 4.6 }),
-  city: p => setOf('city').road(p),
-  stairs: p => setOf('stairs').road(p),
-  keyboard: p => { const k = ease(clamp((p - 0.2) / 0.6)); return { x: mix(-2.6, 5.145, k), y: mix(3, 1.22, k), z: mix(0, -1.47, k) }; },
-  enterKey: () => tall ? { x: 0.6, z: 5.6 } : { x: 6.2, z: 4.4, size: 1.15 },
-};
+/* his two lines, one for each hand: 1 left, -1 right. A line shoots up in waves, pulls tight, bends behind him as he swings, and whips away when he lets go. Small lights run down it */
+const ropes = (() => {
+  const geo = new T.CylinderGeometry(1, 1, 1, 6, 44, true).translate(0, 0.5, 0), day = new T.Color(), v = V(0, 0, 0), acc = V(0, 0, 0), all = {};
+  for (const h of [1, -1]) {
+    const u = { a: { value: V(0, 0, 0) }, b: { value: V(0, 0, 0) }, bow: { value: V(0, 0, 0) }, span: { value: new T.Vector2() }, wave: { value: 0 }, wide: { value: 0 }, t: { value: 0 }, hue: { value: new T.Color() }, core: { value: new T.Color() } };
+    const m = put(scene, geo, new T.ShaderMaterial({ uniforms: u, vertexShader: `uniform vec3 a, b, bow; uniform vec2 span; uniform float wave, wide, t; varying float along;
+      vec3 way(float s) { vec3 d = b - a; float q = s * length(d); return a + d * s + bow * 4. * s * (1. - s) + normalize(cross(d, vec3(0., 0., 1.))) * wave * .42 * sin(q * 1.7 - t * 24.) * smoothstep(0., 2., q); }
+      void main() { float s = mix(span.x, span.y, position.y); vec3 c = way(s), d = normalize(way(s + .01) - c), x = normalize(cross(d, vec3(0., 0., 1.))), y = cross(d, x); along = s * length(b - a); gl_Position = projectionMatrix * viewMatrix * vec4(c + (x * position.x + y * position.z) * wide, 1.); }`,
+      fragmentShader: `uniform vec3 hue, core; uniform float t; varying float along; void main() { float k = fract(along * .2 + t * 1.3); gl_FragColor = vec4(mix(hue, core, smoothstep(0., .04, k) * smoothstep(.2, .08, k)), 1.);\n#include <colorspace_fragment>\n}` }));
+    m.castShadow = m.receiveShadow = m.visible = false; m.frustumCulled = false; all[h] = { m, u, on: false, out: 0, gone: 1, mid: V(0, 0, 0), speed: V(0, 0, 0), pull: V(0, 0, 0) };
+  }
+  return { day, glint: all[1].u.core.value, clear() { for (const l of Object.values(all)) { l.on = false; l.gone = 1; } }, frame(h, on, from, to, wide, loose, t, dt) { // loose: how far it hangs to one side while no weight is on it
+    const l = all[h], { u } = l, bow = u.bow.value, c = C.page, pale = clamp((c.r * 0.3 + c.g * 0.6 + c.b * 0.1) * 4 - 1);
+    if (on) {
+      const first = !l.on; if (first) { l.on = true; l.out = still ? 1 : 0; l.gone = 0; u.wave.value = still ? 0 : 0.8; bow.set(0, 0, 0); l.pull.set(0, 0, 0); } l.out = Math.min(1, l.out + dt / 0.17); u.a.value.copy(from); u.b.value.copy(to);
+      v.addVectors(from, to).multiplyScalar(0.5); if (first) { l.mid.copy(v); l.speed.set(0, 0, 0); } acc.subVectors(v, l.mid).divideScalar(Math.max(dt, 0.004)); l.mid.copy(v); v.copy(acc).sub(l.speed).divideScalar(Math.max(dt, 0.004)).clampLength(0, 45); if (first) v.set(0, 0, 0); l.speed.copy(acc); // its middle comes after its ends
+      if (!still) { const n = Math.ceil(dt / 0.012), q = dt / n; for (let i = 0; i < n; i++) { l.pull.addScaledVector(bow, -110 * q).addScaledVector(v, -0.55 * q); l.pull.x += loose * 110 * q; l.pull.multiplyScalar(Math.exp(-8 * q)); bow.addScaledVector(l.pull, q); } bow.clampLength(0, 1.3); } if (l.out === 1) u.wave.value = damp(u.wave.value, 0, 7, dt);
+    } else { if (l.on) { l.on = false; l.gone = 0.001; } if (l.gone < 1) { l.gone = Math.min(1, l.gone + dt / 0.42); u.wave.value = damp(u.wave.value, 1, 6, dt); } }
+    l.m.visible = l.gone < 1; if (!l.m.visible) return; u.span.value.set(on ? 0 : ease(l.gone) * ease(l.out), ease(l.out)); u.wide.value = wide; u.t.value = t; u.hue.value.setRGB(1, 1, 1).lerp(day, pale); u.core.value.copy(all[1].u.core.value);
+  } };
+})();
 /* What he does in a set is its `act`, a few places and the way between them.
-   node(id): a place, in the set's own units: x, y, z under his feet. sit: on an edge there (r: that far from the middle of a round one); hang: by his hands from an edge; edge: the ledge he pulls himself up by to get there; hop: he jumps there, even on the level; face: where he looks, else at the reader; go: 1 riding on something
-   goal(p): the place he wants to be at, by the scroll; next(cur, goal): the one on the way there; first(p): where he starts; land(id): he has arrived; brisk: he hurries after the scroll; board: what becomes of the skateboard meanwhile */
+   node(id): a place, in the set's own units: x, y, z under his feet. sit: on an edge there (r: that far from the middle of a round one); over: upside down on a line; hop: he jumps there, even on the level; face: where he looks, else at the reader, turn: that far aside; go: 1 riding on something
+   goal(p): the place he wants to be at, by the scroll; next(cur, goal): the one on the way there; first(p): where he lands; land(id): he has arrived; from: the side he comes from when the page opens */
+/* what he drives through the town: truck 118 by day (tools/avatar/truck.py), his own car by night (car.py). Each is loaded only when its theme needs it. glows: with lights on the ground */
+const vehicle = (file, { back, front, glows, paint }) => {
+  const g = new T.Group(), wheels = [], was = V(0, 0, 0), size = { back, front }; g.visible = false; let asked = false, here = false, turnWas = 0, steer = 0, fast = 0;
+  const glow = (w, l, colour, power) => { const m = new T.Mesh(new T.PlaneGeometry(w, l).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: 2, uniforms: { c: { value: new T.Color(colour) }, k: { value: 0 } }, vertexShader: 'varying vec2 q; void main() { q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform vec3 c; uniform float k; varying vec2 q; void main() { float x = abs(q.x - .5) * 2.; gl_FragColor = vec4(c, k * ${power}); }` })); g.add(m); return m; };
+  const beam = glows && glow(5.2, 6.4, '#bff8e8', '.42 * smoothstep(0., .12, q.y) * (1. - q.y) * (1. - q.y) * smoothstep(1., .1, x / (.35 + .65 * q.y))'), under = glows && glow(4.4, 7, '#5ff0c4', '.38 * smoothstep(1., .2, length(vec2(x, abs(q.y - .5) * 2.)))'), trails = (glows ? [-1, 1] : []).map(k => { const m = glow(0.16, 1, '#ff6b61', 'q.y * q.y * smoothstep(1., .3, x)'); m.position.set(k * 0.98, 1.36, 0); return m; });
+  if (glows) { beam.position.set(0, 0.1, 6.5); beam.rotation.y = Math.PI; under.position.y = 0.09; }
+  return { g, get here() { return here; }, call() { if (asked) return; asked = true; new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).load(new URL(file, import.meta.url).href, ({ scene: m }) => {
+      m.traverse(o => { if (o.name.startsWith('wheel_')) { const h = new T.Group(); h.position.copy(o.position); wheels.push({ o, h, r: o.name.includes('back') ? size.back : size.front, front: o.name.includes('front') }); } if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const q = o.material; paint?.(q); if (q.name === 'light' || q.name === 'tail') { q.emissive.copy(q.color); q.emissiveIntensity = glows ? 1.5 : 0.35; o.castShadow = false; } });
+      for (const w of wheels) { w.o.parent.add(w.h); w.o.position.set(0, 0, 0); w.h.add(w.o); w.q = w.o.quaternion.clone(); w.spin = 0; }
+      const show = () => { g.add(m); here = true; dirty = true; }; renderer.compileAsync(m, camera, scene).then(show, show); }); },
+    put(x, y, z, yaw, s, t, dt) { // where it is; wheels, steering and lights follow from the way it went
+      const dx = x - was.x, dz = z - was.z, gone = clamp((dx * Math.sin(yaw) + dz * Math.cos(yaw)) / s, -2, 2), rate = clamp(wrap(yaw - turnWas) / Math.max(dt, 0.001), -4, 4); was.set(x, y, z); turnWas = yaw; g.position.set(x, y, z); g.rotation.y = yaw; g.scale.setScalar(s);
+      steer = damp(steer, clamp(rate * 0.35, -0.5, 0.5), 8, dt); const push = fast; fast = damp(fast, clamp(Math.abs(gone) / Math.max(dt, 0.004) / 26), 5, dt); g.rotation.x = clamp((push - fast) * 2.2, -0.05, 0.05); g.rotation.z = -steer * 0.07; g.position.y += Math.sin(t * 31) * 0.008 * fast;
+      for (const w of wheels) { w.spin = (w.spin + gone / w.r) % (Math.PI * 2); w.h.rotation.y = w.front ? steer : 0; w.o.rotation.set(w.spin, 0, 0); if (w.o.name.endsWith('R')) w.o.scale.x = -Math.abs(w.o.scale.x); }
+      if (glows) { beam.material.uniforms.k.value = 0.65 + 0.35 * fast; under.material.uniforms.k.value = 1; } for (const m of trails) { const l = 0.4 + 7 * fast; m.scale.z = l; m.position.z = -3 - l / 2; m.material.uniforms.k.value = 0.85 * fast; }
+    } };
+};
+const car = vehicle('car.glb', { back: 0.57, front: 0.5, glows: true, paint: q => { if (q.name === 'body') { q.color.set('#4456ff'); q.metalness = 0.1; q.envMapIntensity = 2.4; } if (q.name === 'trim') q.color.set('#262c48'); } }), lorry = vehicle('truck.glb', { back: 0.56, front: 0.56 });
 const trip = (() => {
-  const you = figure(scene), wing = glider(scene), { me, rig, bone, deck } = you, at = V(0, 0, 0), was = V(0, 0, 0), v = V(0, 0, 0), song = document.querySelector('.song'), kinds = stops.map(e => e.dataset.stop);
-  const grip = put(scene, new T.BoxGeometry(1.6, 3.1, 1.2).translate(0, 1.4, 0), mat('block')); grip.visible = false; let go = 0, way = 0, dir = 1, jump = 9, beat = 0, fresh = true, doll = null; // go: 0 standing, 1 at speed
-  const limp = () => doll ||= ragdoll(you), here = () => sets[Math.round((off === 1 ? me.position.x : at.x) / GAP)] || sets.at(-1), v3 = V(0, 0, 0), q3 = dummy.quaternion.clone(), down = () => !!doll?.down;
-  const turnTo = (a, b, k) => a + wrap(b - a) * k, stance = () => ({ x: 0, y: 0, z: 0, yaw: 0, s: SIZE, sit: 0, walk: 0, step: 0, tuck: 0, air: 0, go: 0, way: 0, cheer: 0, hands: 0, flip: 0, pitch: 0, L: V(0, 0, 0), R: V(0, 0, 0) });
-  const ON = stance(), ACT = stance(); // on the board or the glider, and on foot
-  const flow = V(0, 0, 0), carry = V(0, 0, 0), slip = V(0, 0, 0); let leaving = false, span = 0; // flow: how far the road took the board in this frame; carry: from the board to him. Once he leaves a set it stays as it is, so he goes along with the road while he gets on
-  let off = null, mine = -1, cur = 0, to = null, part = 0, change = 0.6, flying = false; // off: 0 on the board, 1 on foot in set `mine`; cur: the place he is at, to: the next one, part: how far he is
-  /* on the way from the fleet to the steps he does a trick, another one every time. time: seconds; up: how high, turn and flip: his turns, with the board; roll and shove: the board's own, along and flat; head: he spins on his head on it */
-  const HOP = { time: 0.8, up: 1, turn: 1 }, TRICKS = [{ time: 0.85, up: 1.25, roll: 1 }, { time: 0.85, up: 1.15, shove: 2 }, { time: 1, up: 1.4, turn: 2 }, { time: 1, up: 1.5, flip: -1 }, { time: 2, up: 0, head: 3 }], EDGE = V(1, 0, 0); let trick = HOP, done = null, owed = false, over = 0; // over: how far he is on his head
-  /* a click: he jumps; a second one in the air: he loses his feet; one on the floor: up again */
-  grip.userData.click = () => { if (down()) doll.rise(); else if (jump > Math.max(1, trick.time)) { jump = 0; trick = HOP; } else if (!still && !doll?.on) { limp().fall(here(), v3.set(dir * 5, 3, 3), 99, off < 0.5 && !flying); jump = 9; } };
-  if (!still) { grip.userData.body = true; if (matchMedia('(hover: hover) and (pointer: fine)').matches) sets.forEach((s, j) => label(s, 'Pick me up and throw me', () => tmp.set(grip.position.x - j * GAP, grip.position.y - 0.35, grip.position.z + 0.6), { key: true, show: () => hovered === grip && !doll?.on && jump > 0.8 })); }
-  const spot = (j, p) => { const q = ROADS[kinds[j]](p); return { y: 0, size: 1, ...q, x: q.x + j * GAP }; };
+  const you = figure(scene), { me, rig, bone } = you, at = V(0, 0, 0), was = V(0, 0, 0), song = document.querySelector('.song'), kinds = stops.map(e => e.dataset.stop), v3 = V(0, 0, 0), low = V(0, 0, 0), grip = put(scene, new T.BoxGeometry(1.6, 3.1, 1.2).translate(0, 1.4, 0), mat('block')); grip.visible = false;
+  const NUM = ['x', 'y', 'z', 's', 'sit', 'walk', 'tuck', 'air', 'go', 'way', 'cheer', 'pitch', 'roll', 'over', 'squat', 'kick', 'trail', 'web', 'car'], stance = () => ({ ...Object.fromEntries(NUM.map(k => [k, 0])), s: SIZE, yaw: 0, step: 0, words: 0, line: 0, hand: 1, A: V(0, 0, 0) });
+  const ON = { ...stance(), B: V(0, 0, 0), next: 0 }, ACT = stance(), NOW = stance(), FROM = stance(), keep = (to, o) => { for (const k of NUM) to[k] = o[k]; to.yaw = o.yaw; to.step = o.step; to.words = o.words; to.line = o.line; to.hand = o.hand; to.A.copy(o.A); }; // on a line, on foot, as he is seen, and as he was when the move began
+  let onFoot = false, mine = 0, cur = 0, to = null, part = 0, turn = 1, time = 1, quick = 0.22, settle = 9, jump = 9, dir = 1, way = 0, beat = 0, round = 0, pace = 0.016, facing = 0, fresh = true, doll = null, half = 10; // turn: how far he is between the two, 0 to 1; quick: the part of it he stays down before he takes off, less when the page is in a hurry; settle: seconds since he landed
+  let clock = 0, sx = 0, u = 0, hand = -1, count = 0, run = 0, camX = null, posWas = null, wait = 0; const seen = camera.matrixWorldInverse.clone(), pan = [0, 0], along = o => { const e = camera.projectionMatrix.elements; v3.copy(o).applyMatrix4(seen); const d = -v3.z; v3.x += d * (e[8] - pan[0]) / e[0]; v3.y += d * (e[9] - pan[1]) / e[5]; v3.applyMatrix4(camera.matrixWorld); o.x = v3.x; o.y = v3.y; o.z = v3.z; }; // his swing hangs on the screen, so no turn of the camera shakes it. sx: where, -1 to 1 across it, u: how far through the swing, the first 0.7 on the line and the rest in the air
+  const TOP = 3.12, PACE = 2.5, HOP = 0.95, limp = () => doll ||= ragdoll(you), down = () => !!doll?.down, setAt = () => clamp(Math.round(at.x / GAP), 0, sets.length - 1), here = () => sets[setAt()], turnTo = (a, b, k) => a + wrap(b - a) * k, late = (k, a, b) => ease(clamp((k - a) / (b - a)));
+  /* a click: he jumps on a line; a second one in the air: he loses his hold; one on the floor: up again */
+  grip.userData.click = () => { if (down()) doll.rise(); else if (jump > HOP) jump = 0; else if (!still && !doll?.on) { limp().fall(here(), v3.set(dir * 5, 3, 3), 99); jump = 9; } };
+  if (!still) { grip.userData.body = true; if (matchMedia('(hover: hover) and (pointer: fine)').matches) sets.forEach((s, j) => label(s, 'Pick me up and throw me', () => tmp.set(grip.position.x - j * GAP, grip.position.y - 0.35, grip.position.z + 0.6), { key: true, show: () => hovered === grip && !doll?.on && jump > HOP })); }
   /* ---- on foot */
-  const TOP = 3.12, REACH = 2.3, PACE = 3.5; let round = 0, big = 1; // TOP: his height; REACH: from his soles to his hands when he hangs, before scaling
   const look = (x, z) => wrap(Math.atan2(camera.position.x - x, camera.position.z - z) - round) * 0.7 + round;
-  const place = id => {
-    const n = sets[mine].act.node(id); if (!n) return null; const s = (n.size || big) * SIZE, x0 = mine * GAP, x = n.x + x0, yaw = n.face ?? look(x, n.z), o = { x, y: n.y, z: n.z, yaw, s, sit: +!!n.sit, words: +!!n.words, hang: n.hang, hop: n.hop, go: n.go || 0, way: n.way || 0, cheer: n.cheer || 0 }, out = n.r ? n.r - 0.2 * s : 0;
-    if (n.sit) { o.x += Math.sin(yaw) * out; o.z += Math.cos(yaw) * out; o.y -= 0.85 * s; } if (n.hang) { o.ledge = { x, y: n.y, z: n.z, yaw }; o.x -= Math.sin(yaw) * 0.36 * s; o.z -= Math.cos(yaw) * 0.36 * s; o.y -= REACH * s; }
-    if (n.edge) { const e = { x: n.edge.x + x0, y: n.y, z: n.edge.z }; e.yaw = Math.atan2(x - e.x, n.z - e.z); o.edge = e; } return o;
+  const place = (id, j = mine) => {
+    const n = sets[j].act.node(id); if (!n) return null; const s = (n.size || 1) * SIZE, x = n.x + j * GAP, yaw = (n.face ?? look(x, n.z)) + (n.turn || 0), out = n.r ? n.r - 0.2 * s : 0, o = { x, y: n.y, z: n.z, yaw, s, sit: +!!n.sit, words: +!!n.words, over: +!!n.over, hop: n.hop, drop: n.drop, go: n.go || 0, way: n.way || 0, cheer: n.cheer || 0, car: +!!n.car };
+    if (n.sit) { o.x += Math.sin(yaw) * out; o.z += Math.cos(yaw) * out; o.y -= 0.8 * s; } return o;
   };
-  const ahead = a => { const Q = place(to); if (Q && a.brisk && Math.abs(to - cur) > 1) Q.edge = null; return Q; }; // more than one place on: he leaps there
-  const grab = (e, s, k) => { if (k <= 0) return; ACT.hands = Math.min(1, k); const c = Math.cos(e.yaw) * 0.36 * s, d = -Math.sin(e.yaw) * 0.36 * s, ix = Math.sin(e.yaw) * 0.07 * s, iz = Math.cos(e.yaw) * 0.07 * s; ACT.L.set(e.x + c + ix, e.y + 0.05 * s, e.z + d + iz); ACT.R.set(e.x - c + ix, e.y + 0.05 * s, e.z - d + iz); };
-  const stay = A => { for (const f of ['x', 'y', 'z', 'yaw', 's', 'sit', 'words', 'go', 'way', 'cheer']) ACT[f] = A[f]; ACT.walk = ACT.tuck = ACT.air = ACT.hands = ACT.flip = 0; if (A.ledge) grab(A.ledge, A.s, 1); };
-  const walk = (A, B, k, yaw) => { const d = Math.hypot(B.x - A.x, B.z - A.z); ACT.x = mix(A.x, B.x, k); ACT.y = mix(A.y, B.y, k); ACT.z = mix(A.z, B.z, k); ACT.walk = Math.min(1, Math.min(k, 1 - k) * d * 4); ACT.step = k * d / (1.44 * ACT.s) * Math.PI * 2; if (yaw !== undefined) ACT.yaw = yaw; };
-  /* one way between two places at k, 0 to 1; returns how long it takes. He walks on the level, pulls himself up where there is a ledge, jumps everything else */
+  const stay = A => { for (const f of ['x', 'y', 'z', 'yaw', 's', 'sit', 'words', 'over', 'go', 'way', 'cheer', 'car']) ACT[f] = A[f]; ACT.walk = ACT.tuck = ACT.air = ACT.pitch = ACT.roll = ACT.kick = ACT.trail = 0; ACT.squat = A.over * 0.8; ACT.web = ACT.line = A.over; ACT.hand = 0; ACT.A.set(A.x, A.y + 15, A.z); };
+  /* one way between two places at k, 0 to 1; returns how long it takes. He walks on the level and leaps everything else, on a line if it is far or high */
   const move = (A, B, k) => {
-    stay(A); const dx = B.x - A.x, dz = B.z - A.z, flat = Math.hypot(dx, dz), course = flat > 0.7 ? Math.atan2(dx, dz) : B.yaw, s = B.s; ACT.s = mix(A.s, B.s, ease(k)); ACT.go = mix(A.go, B.go, k); ACT.cheer = 0; ACT.hands = 0;
-    if (B.edge && B.edge.y > A.y + 0.25) {
-      const E = B.edge, sx = Math.sin(E.yaw), sz = Math.cos(E.yaw), low = !A.hang && !A.sit && A.y >= E.y - REACH * s - 0.05, H = { x: E.x - sx * 0.36 * s, y: low ? A.y : E.y - REACH * s, z: E.z - sz * 0.36 * s }, I = { x: E.x + sx * 0.3 * s, y: E.y, z: E.z + sz * 0.3 * s };
-      const far = Math.hypot(H.x - A.x, H.y - A.y, H.z - A.z), chin = Math.max(H.y, E.y - 0.95 * s), t1 = low ? Math.max(0.2, far / PACE) : 0.42 + 0.035 * far, t2 = 0.14 + 0.3 * (chin - H.y) / s, t3 = 0.32, t4 = Math.hypot(B.x - I.x, B.z - I.z) / PACE, T = t1 + t2 + t3 + t4, q = k * T; ACT.sit = 0;
-      if (q < t1) {
-        const j = q / t1; if (low) { walk(A, H, j, turnTo(A.yaw, E.yaw, ease(clamp(j * 4)))); grab(E, s, (j - 0.75) * 4); }
-        else { ACT.x = mix(A.x, H.x, j); ACT.z = mix(A.z, H.z, j); ACT.y = mix(A.y, H.y, ease(j)) + Math.sin(Math.PI * j) * (0.25 + 0.05 * far); ACT.yaw = turnTo(A.yaw, E.yaw, ease(clamp(j * 2.5))); ACT.air = Math.sin(Math.PI * j) * 0.7; ACT.tuck = Math.sin(Math.PI * j) * 0.5; ACT.sit = A.sit * (1 - ease(clamp(j * 3))); if (A.ledge && j < 0.35) grab(A.ledge, s, 1 - j / 0.35); else grab(E, s, (j - 0.55) / 0.4); }
-      } else if (q < t1 + t2) { const j = ease((q - t1) / t2); ACT.x = H.x; ACT.z = H.z; ACT.y = mix(H.y, chin, j); ACT.yaw = E.yaw; ACT.tuck = 0.55 * Math.sin(Math.PI * j) + 0.4 * j; grab(E, s, 1); }
-      else if (q < t1 + t2 + t3) { const j = (q - t1 - t2) / t3, e = ease(j); ACT.x = mix(H.x, I.x, e); ACT.z = mix(H.z, I.z, e); ACT.y = mix(chin, E.y, ease(clamp(j * 1.35))) + Math.sin(Math.PI * j) * 0.12; ACT.yaw = E.yaw; ACT.tuck = 1 - Math.abs(j - 0.35) * 1.5; grab(E, s, 1 - ease(clamp((j - 0.35) / 0.5))); }
-      else { const j = t4 ? clamp((q - t1 - t2 - t3) / t4) : 1; walk(I, B, j, turnTo(E.yaw, B.yaw, ease(clamp((j - 0.6) * 2.5)))); }
-      return T;
+    stay(A); const leaps = sets[mine].act.leaps, dx = B.x - A.x, dz = B.z - A.z, flat = Math.hypot(dx, dz), course = flat > 0.7 ? Math.atan2(dx, dz) : B.yaw; ACT.s = mix(A.s, B.s, ease(k)); ACT.go = mix(A.go, B.go, k); ACT.cheer = 0;
+    if (!leaps && !A.sit && !B.sit && !A.over && !B.over && !B.hop && Math.abs(B.y - A.y) < 0.3 && flat > 0.5) {
+      const e = mix(k, ease(k), 0.4); ACT.x = mix(A.x, B.x, e); ACT.y = mix(A.y, B.y, e); ACT.z = mix(A.z, B.z, e); ACT.walk = Math.min(1, Math.min(k, 1 - k) * flat * 2.5); ACT.step = e * flat / (1.44 * ACT.s) * Math.PI * 2; ACT.yaw = turnTo(turnTo(A.yaw, course, ease(clamp(k * flat))), B.yaw, ease(clamp(1 - (1 - k) * flat * 0.9))); return flat / PACE + 0.25;
     }
-    if (!A.hang && !A.sit && !B.hang && !B.sit && !B.hop && Math.abs(B.y - A.y) < 0.3 && flat > 0.5) { walk(A, B, k, turnTo(turnTo(A.yaw, course, ease(clamp(k * flat * 1.6))), B.yaw, ease(clamp(1 - (1 - k) * flat * 1.2)))); return flat / PACE; }
-    const far = Math.hypot(flat, B.y - A.y), j = Math.sin(Math.PI * k); ACT.x = mix(A.x, B.x, k); ACT.z = mix(A.z, B.z, k); ACT.y = mix(A.y, B.y, k) + 4 * k * (1 - k) * (0.3 + 0.13 * Math.min(far, 8)); ACT.yaw = turnTo(turnTo(A.yaw, course, ease(clamp(k * 3))), B.yaw, ease(clamp(k * 2.2 - 1.1)));
-    ACT.sit = Math.max(A.sit * (1 - ease(clamp(k * 2.5))), B.sit * ease(clamp(k * 2 - 1))); ACT.air = j * 0.7 * (1 - ACT.sit); ACT.tuck = j * 0.6; ACT.words = 0; ACT.flip = A.y - B.y > 2.4 || (B.words && far > 4) ? ease(k) : 0; if (A.ledge && k < 0.3) grab(A.ledge, s, 1 - k / 0.3); if (B.ledge) grab(B.ledge, s, (k - 0.6) / 0.35);
-    return 0.36 + 0.05 * Math.min(far, 10) + (B.words && far > 4 ? 0.15 : 0);
-  };
-  /* ---- the skateboard. ride: under him, or on its way there; park: it waits; back: on his back; run: rolls away without him; sky: a key throws it up; truck: into the cargo box */
-  let mode = 'ride', since = 9; const from = { at: V(0, 0, 0), q: dummy.quaternion.clone(), s: SIZE }, goal = { at: V(0, 0, 0), q: dummy.quaternion.clone(), s: SIZE }, UP = V(0, 1, 0), SIDE = V(0, 0, 1);
-  const board = (want, dt) => {
-    if (doll?.owns) { mode = 'doll'; deck.visible = true; return; }
-    if (want !== mode) { from.at.copy(deck.position); from.q.copy(deck.quaternion); from.s = deck.scale.x; since = fresh || still ? 9 : 0; if (want === 'ride' && !deck.visible && (mode === 'sky' || mode === 'run')) { from.at.set(ON.x, ON.y, ON.z); from.s = ON.s; if (mode === 'sky') from.at.y += 13; else from.at.x += 11; } /* it falls back out of the sky, or rolls back in */ if (want === 'sky') keys.wave(deck.position.x, deck.position.z); mode = want; }
-    since += dt; const s = ON.s, set = sets[Math.max(0, mine)], a = set.act; let time = want === 'ride' ? Math.min(0.55, change * 0.75) : 0.55, show = true; if (mode === 'ride' || leaving) from.at.add(flow); goal.s = s * you.grown;
-    if (mode === 'run' || mode === 'sky') {
-      const t = since; show = mode === 'run' ? t < 1.7 : t < 0.95; if (!show && still) { deck.visible = false; return; }
-      if (show) { if (mode === 'run') { deck.position.set(from.at.x + 17 * t, 0.305 * s + Math.abs(Math.sin(t * 8)) * 0.7 * Math.exp(-2.6 * t), mix(from.at.z, 0.2, ease(clamp(t * 1.5)))); deck.quaternion.setFromAxisAngle(SIDE, Math.sin(t * 8) * 0.4 * Math.exp(-2 * t)); } else { deck.position.set(from.at.x, from.at.y + 24 * t - 3 * t * t, from.at.z); deck.quaternion.copy(from.q).premultiply(q3.setFromAxisAngle(SIDE, t * 15)); } }
-      deck.visible = show; return;
-    }
-    if (mode === 'truck') { const m = a.box(); goal.at.set(m.x + mine * GAP, m.y, m.z); goal.q.setFromAxisAngle(UP, m.turn); goal.s = 0.001; show = since < 0.55; time = 0.5; }
-    else if (mode === 'back') { bone.chest?.updateWorldMatrix(true, false); if (bone.chest) { goal.at.set(0.1, 1.42, -0.52).sub(you.rest.chest).applyMatrix4(bone.chest.matrixWorld); bone.chest.getWorldQuaternion(goal.q).multiply(BACK); } goal.s *= 0.9; }
-    else if (mode === 'park' && a.park) { const m = a.park(); goal.at.set(m.x + mine * GAP, m.y + 0.305 * s, m.z); goal.q.setFromAxisAngle(UP, look(goal.at.x, m.z)); }
-    else if (off === 0 && !over) { rig.getWorldPosition(goal.at); rig.getWorldQuaternion(goal.q); const h = clamp(jump / trick.time); if (h < 1 && (trick.roll || trick.shove)) { goal.at.y -= Math.sin(Math.PI * h) * 0.4 * s; goal.q.multiply(q3.setFromAxisAngle(trick.roll ? EDGE : UP, ease(h) * Math.PI * 2 * (trick.roll || trick.shove))); } } else { goal.at.set(ON.x, ON.y, ON.z); goal.q.setFromAxisAngle(UP, ON.yaw); }
-    const k = clamp(since / time), e = ease(k); deck.visible = show; if (k === 1) { deck.position.copy(goal.at); deck.quaternion.copy(goal.q); deck.scale.setScalar(goal.s); return; }
-    const far = from.at.distanceTo(goal.at); deck.position.lerpVectors(from.at, goal.at, e); deck.position.y += Math.sin(Math.PI * k) * (mode === 'ride' && far < 2 ? 0.1 : 0.7); deck.quaternion.slerpQuaternions(from.q, goal.q, e); if (mode === 'back' || mode === 'truck') deck.quaternion.multiply(q3.setFromAxisAngle(V(1, 0, 0), Math.PI * 2 * e)); deck.scale.setScalar(mix(from.s, goal.s, e));
-  };
-  const BACK = (() => { dummy.matrix.makeBasis(V(0, 1, 0), V(0, 0, 1), V(1, 0, 0)); return dummy.quaternion.clone().setFromRotationMatrix(dummy.matrix).premultiply(dummy.quaternion.clone().setFromAxisAngle(V(0, 0, 1), 0.42)); })();
-  /* ---- the glider: comes down over the last step, carries him, flies on alone */
-  let air = 0; const drift = V(0, 0, 0), bar = V(0, 0, 0);
-  const soar = (state, t, dt) => { // state: fly, wait or gone
-    const s = ON.s / SIZE * 0.86; if (state === 'gone') { if (!wing.visible) return; air += dt; drift.y += 5 * dt; wing.position.addScaledVector(drift, dt); wing.rotation.x = damp(wing.rotation.x, -0.35, 3, dt); if (air > 1.8) wing.visible = false; return; }
-    if (!wing.visible) { wing.visible = true; wing.position.copy(bar); if (state === 'wait') wing.position.add(v3.set(-9, 6, -5)); } air = 0; drift.set(8 * dir, 1.5, -2); if (state === 'fly') wing.position.add(flow);
-    if (state === 'wait') { wing.position.lerp(v3.copy(bar).setY(bar.y + 0.55 + Math.sin(t * 1.6) * 0.12), 1 - Math.exp(-3.2 * dt)); } else if (off === 0) wing.position.copy(bar); else wing.position.lerp(bar, 1 - Math.exp(-12 * dt));
-    wing.scale.setScalar(s); wing.rotation.set(Math.sin(t * 1.1) * 0.05 - (state === 'fly' ? 0.12 : 0), ON.yaw, Math.sin(t * 0.8) * 0.1 + (state === 'fly' ? 0.1 * dir : 0), 'YXZ');
+    const far = Math.hypot(flat, B.y - A.y), CROUCH = 0.2, j = clamp((k - CROUCH) / (1 - CROUCH)), bell = Math.sin(Math.PI * j), zip = !leaps && !B.drop && (far > 3.6 || B.y - A.y > 1.3 || B.over); // a dip first, then off
+    ACT.x = mix(A.x, B.x, j); ACT.z = mix(A.z, B.z, j); ACT.y = mix(A.y, B.y, zip ? mix(j, ease(j), 0.5) : j) + 4 * j * (1 - j) * (0.45 + 0.11 * Math.min(far, 9) + (leaps ? 0.6 * Math.max(0, B.y - A.y - 1) : 0)); ACT.yaw = turnTo(turnTo(A.yaw, course, late(k, 0, 0.35)), B.yaw, late(k, 0.6, 1));
+    ACT.sit = Math.max(A.sit * (1 - late(k, 0.05, 0.3)), B.sit * late(k, 0.62, 0.95)); ACT.over = mix(A.over, B.over, late(k, 0.3, 0.85)); ACT.squat = Math.max(0.55 * Math.sin(Math.PI * clamp(k / (CROUCH * 1.7))) * (1 - A.sit), 0.8 * ACT.over); ACT.air = bell * 0.8 * (1 - ACT.sit); ACT.tuck = bell * 0.55 * (1 - ACT.over); ACT.words = 0;
+    ACT.line = +(zip && k > 0.08 && (B.over || k < 0.72)); ACT.web = zip ? Math.max(late(k, 0.04, 0.16) * (1 - late(k, 0.72, 0.82)), B.over * late(k, 0.04, 0.16)) : 0; ACT.hand = B.over && k > 0.7 ? 0 : Math.sin(course - B.yaw) > 0 ? -1 : 1; ACT.A.set(mix(A.x, B.x, 0.75), Math.max(A.y, B.y) + 13, B.z);
+    return 0.72 + 0.05 * Math.min(far, 10);
   };
   /* a seat on the words of the page: `words` of a set is an element, where along and down it he sits, and how tall he is there on the screen (measure() finds that out). Near enough to the camera that he is his own size */
   const perch = j => {
     const q = sets[j].words; if (!q?.tall) return null; const b = q.el.getBoundingClientRect(), x = b.left + b.width * q.along, s = (q.size || 1) * SIZE;
     if (q.x === undefined || still || Math.abs(x - q.x) > W / 3) q.x = x; else q.x = damp(q.x, x, 9, pace); // the word under him changes length: he slides along
     ray.setFromCamera(point.set(q.x / W * 2 - 1, 1 - (b.top + b.height * q.down) / H * 2), camera); camera.getWorldDirection(v3); const o = ray.ray.at(TOP * s * H / (2 * Math.tan(camera.fov * Math.PI / 360) * q.tall) / v3.dot(ray.ray.direction), v3);
-    return { x: o.x - j * GAP, y: o.y, z: o.z, sit: 1, size: q.size || 1, face: Math.atan2(camera.position.x - o.x, camera.position.z - o.z) + (q.turn || 0), words: 1 };
+    return { x: o.x - j * GAP, y: o.y, z: o.z, sit: 1, size: q.size || 1, face: Math.atan2(camera.position.x - o.x, camera.position.z - o.z), turn: q.turn, words: 1 };
   };
-  const page = put(scene, new T.PlaneGeometry(9, 9), new T.ShadowMaterial({ depthWrite: false, opacity: 0 })); page.castShadow = false; page.visible = false; let pace = 0.016; // his shadow on the words
-  return { at, grip, perch, get words() { return off === 1 && !!ACT.words; }, where: m => you.here && !still && Math.round(me.position.x / GAP) === m && !doll?.down ? me.position.x - m * GAP : null, get way() { return way; }, get size() { return me.scale.x; }, talks: out => you.here && off === 1 && to === null && ACT.sit > 0.95 && !doll?.on && jump > 0.8 && sets[mine].act.says && bone.head.getWorldPosition(out) && sets[mine].act.says, leap() { if (!doll?.on) { jump = 0; trick = HOP; } },
-    crash() { // into the tables: he flies, the board goes on without him
-      const w = kinds.indexOf('migration'); if (still || !you.here || doll?.on || off === null || Math.abs(scrollY - pos) > H * 1.6) { this.leap(); return; }
-      mine = w; off = 1; cur = 0; to = null; jump = 9; limp().fall(sets[w], v3.set(8.5, 6.5, 1.6), undefined, false);
-    },
-    grab() { if (!you.here) return; if (!down()) limp().fall(here(), v3.set(0, 0, 0), undefined, off < 0.5 && !flying); jump = 9; doll.grab(); }, drop() { doll?.drop(); },
+  const near_ = aim => { const far = (across(aim) - across(ON)) * dir; return far > Math.min(1.5 / half, 0.2) && far < Math.max(8 / half, 0.5); }; // he lets go in front of the place, not behind it
+  const page = put(scene, new T.PlaneGeometry(5, 5), new T.ShadowMaterial({ depthWrite: false, opacity: 0 })); page.castShadow = false; page.visible = false; // his shadow on the words
+  const calm = () => onFoot && turn === 1 && to === null && !doll?.on && jump > HOP, EDGE = () => 1 + 2.2 / half, across = o => v3.set(o.x, o.y + 1, o.z).project(camera).x;
+  const begin = (foot, seconds) => { keep(FROM, NOW); onFoot = foot; turn = 0; time = seconds; };
+  /* ---- on the line: a swing, and up on the way out of it. The free hand throws the next line while he still hangs on this one (REACH to SWAP_); its top comes towards him, passes over him and falls behind */
+  const SWING = 0.7, LONG = 1.75, REACH = 0.46, SWAP_ = 0.74, HANDS = { 1: { w: 0, way: V(0, 1, 0), on: false }, [-1]: { w: 0, way: V(0, 1, 0), on: false } }; let twist = 0, loose = 0; const follow = (j, c, want, aim, dt) => {
+    const speed = (c.x - camX) / Math.max(dt, 0.001), text = sideOf(j), to = aim ? across(aim) : ({ left: 0.36, right: -0.36 })[text] || 0, from = aim && Math.abs(to - sx) > 0.05 ? Math.sign(to - sx) : dir, goal = clamp(to - from * Math.min(3.6 / half, 0.3) * Math.max(run, +want), text === 'left' && !aim?.words ? 0.32 : -0.8, text === 'right' && !aim?.words ? -0.32 : 0.8), before = sx; // a little behind the reader, so he comes in from the side he was on, but not behind the words
+    const heading = aim ? from : Math.abs(speed) > 3 ? speed : 0; if (u < SWING && heading && Math.sign(heading) !== dir) { dir = -dir; u = SWING - u; }
+    sx += clamp((goal - sx) * 2.4, -1.15, 1.15) * dt; run = damp(run, want ? 1 : clamp(Math.abs(speed) / 10 + Math.abs(sx - before) / Math.max(dt, 0.001) * 2), 5, dt);
+  }, swingBy = (j, k, c, want, aim, dt) => {
+    follow(j, c, want, aim, dt);
+    const past = u; if (run > 0.12 || u > SWING) u += dt / LONG * (u > SWING ? 1.05 : mix(0.55, 1, run)); else u = damp(u, SWING / 2, 2.5, dt); if (past < SWAP_ && u >= SWAP_) hand = -hand; if (u >= 1) { u -= 1; count++; } // nobody scrolls: he hangs there
+    const s = clamp(u / SWING), w = clamp((u - SWING) / (1 - SWING)), fly = u > SWING, wide = Math.min(3.1, half * 0.3) * mix(0.12, 1, run), high = 1.5 * run, d = fly ? wide * Math.cos(Math.PI * w) : -wide * Math.cos(Math.PI * s), big = 1 + 0.3 * Math.sin(Math.PI * k);
+    const e = camera.projectionMatrix.elements, m = camera.matrixWorld.elements, D = c.dist - 3, x = D * (sx + e[8]) / e[0] + d * dir + Math.sin(clock * 1.2) * 0.3 * (1 - run), y = D * ((tall ? -0.55 : -0.12) + e[9]) / e[5] + (fly ? high * (1 + 1.35 * w * (1 - w)) : high * (1 - Math.sin(Math.PI * s))), put_ = (o, x, y, z) => o.set(m[0] * x + m[4] * y - m[8] * z + m[12], m[1] * x + m[5] * y - m[9] * z + m[13], m[2] * x + m[6] * y - m[10] * z + m[14]);
+    put_(v3, x, y, D); ON.x = v3.x; ON.y = v3.y; ON.z = v3.z; { const top = q => put_(q < 0 && u < SWAP_ ? ON.B : ON.A, x - d * dir + dir * 7 * (SWING / 2 - q) * mix(0.1, 1, run), D * ((tall ? -0.55 : -0.12) + e[9]) / e[5] + high * 0.5 + 15, D + 1); top(u < SWAP_ ? u : u - 1); ON.next = +(u > REACH && u < SWAP_ && run > 0.12); if (ON.next) top(u - 1); }; ON.s = SIZE * big; facing = turnTo(facing, dir * mix(0.55, 1.12, run), 1 - Math.exp(-7 * dt)); ON.yaw = Math.atan2(m[8], m[10]) + facing;
+    const lean = run * dir * (fly ? mix(-0.42, 0.42, ease(w)) : 0.42 * Math.cos(Math.PI * s)); ON.pitch = lean * Math.sin(facing); ON.roll = -lean * Math.cos(facing); const front = ease(clamp(s * 1.7 - 0.55)) * run; ON.kick = fly ? front * (1 - ease(clamp(w * 2.5))) : front; ON.trail = (1 - ON.kick) * 1; ON.tuck = 0; ON.air = 0.55; ON.squat = 0;
+    ON.line = ON.web = 1; loose = fly ? -dir * 0.8 * Math.sin(Math.PI * w) * run : 0; ON.hand = hand;
+  };
+  let ahead_ = true, night = false, dress = 0, flow = 0; // flow: how fast the camera goes by
+  const SWAP = { x: 0, y: 0, z: 0, at: 0 }, bend = (o, k) => { const r = 1 - late(k, SWAP.at, 1); o.x += SWAP.x * r; o.y += SWAP.y * r; o.z += SWAP.z * r; return o; }, swap = (a, b, k) => { bend(a, k); SWAP.x = a.x - b.x; SWAP.y = a.y - b.y; SWAP.z = a.z - b.z; SWAP.at = k; }, off = A => { if (A && sets[mine].act.leaps) { if (to === null || part < 0.2) SWAP.off = A.y; else A.y = SWAP.off; } return A; }, straight = () => { SWAP.x = SWAP.y = SWAP.z = SWAP.at = 0; }; // another place while he is in the air: his way bends over to it // dress: 0 the day suit, 1 the night suit
+  return { at, grip, perch, get words() { return onFoot && turn === 1 && !!ACT.words; }, where: m => you.here && !still && onFoot && mine === m && !down() ? at.x - m * GAP : null, landed: m => !you.here || (onFoot && mine === m && turn > 0.22), get way() { return way; }, get size() { return me.scale.x; }, get night() { return night; }, talks: out => you.here && calm() && ACT.sit > 0.95 && you.masked < 0.05 && sets[mine].act.says && bone.head.getWorldPosition(out) && sets[mine].act.says, leap() { if (!doll?.on) jump = 0; },
+    grab() { if (!you.here) return; if (!down()) limp().fall(here(), v3.set(0, 0, 0)); jump = 9; doll.grab(); }, drop() { doll?.drop(); },
     aim(m, sx, sy) { // sx, sy: where on the screen it was picked up. a block thrown towards him on the screen is aimed for you: the mouse has no depth
       const o = m.userData.body; if (!o || o.lie || o.state !== 'loose' || down() || !you.here) return; const x = here().group.position.x, p = v3.copy(o.c); p.x += x; const q = p.clone().addScaledVector(o.v, 0.05).project(camera), goal = V(grip.position.x, grip.position.y + 1.4, grip.position.z), z = goal.clone().project(camera); p.project(camera);
-      const r = W / H, ux = (q.x - p.x) * r, uy = q.y - p.y, wx = (z.x - p.x) * r, wy = z.y - p.y, u = Math.hypot(ux, uy), w = Math.hypot(wx, wy); const mx = (cursor.x - sx) * r, my = cursor.y - sy, gx = (z.x - sx) * r, gy = z.y - sy, towards = Math.max((ux * wx + uy * wy) / (u * w), (mx * gx + my * gy) / (Math.hypot(mx, my) * Math.hypot(gx, gy) || 1)); // the way it flies, or the way the hand went
-      if (u < 0.02 || w < 0.05 || towards < (here().toss ? 0.99 : 0.9)) return; // where there is a wall to throw at, only a throw straight at him
+      const r = W / H, ux = (q.x - p.x) * r, uy = q.y - p.y, wx = (z.x - p.x) * r, wy = z.y - p.y, a = Math.hypot(ux, uy), w = Math.hypot(wx, wy); const mx = (cursor.x - sx) * r, my = cursor.y - sy, gx = (z.x - sx) * r, gy = z.y - sy, towards = Math.max((ux * wx + uy * wy) / (a * w), (mx * gx + my * gy) / (Math.hypot(mx, my) * Math.hypot(gx, gy) || 1)); // the way it flies, or the way the hand went
+      if (a < 0.02 || w < 0.05 || towards < (here().toss ? 0.99 : 0.9)) return; // where there is a wall to throw at, only a throw straight at him
       goal.x -= x; const T = clamp(goal.distanceTo(o.c) / 20, 0.22, 0.6); o.v.subVectors(goal, o.c).divideScalar(T); o.v.y += 12 * T; o.flung = true; o.age = 0;
     },
     frame(i, n, p, k, c, t, dt) {
-      /* the road */
-      pace = dt;      const e = ease(k), A = spot(i, k ? 1 : p), B = k > 0 ? spot(n, 0) : A, q = {}, glide = off > 0 && off < 1 && k === 0 ? flying : k > 0 ? kinds[i] === 'stairs' : kinds[i] === 'stairs' ? p > 0.5 : kinds[i] === 'keyboard' && p < 0.5; for (const f in A) q[f] = mix(A[f], B[f], e);
-      if (k > 0) { q.size *= 1 + 0.3 * Math.sin(Math.PI * e); if (glide) q.y -= Math.sin(Math.PI * e) * 1.6; else { q.z = mix(A.z * (1 - ease(clamp(e * 4))), B.z, ease(clamp((e - 0.7) / 0.16))); q.y = A.y * (1 - ease(clamp(e * 6))) + B.y * ease(clamp((e - 0.8) / 0.2)); } }
-      at.set(q.x, q.y, q.z); if (fresh || at.distanceTo(was) > 40) { was.copy(at); v.set(0, 0, 0); since = 9; } flow.subVectors(at, was);
-      v.lerp(tmp.subVectors(at, was).divideScalar(Math.max(dt, 0.001)), 1 - Math.exp(-10 * dt)); was.copy(at); if (still) v.set(0, 0, 0);
-      go = damp(go, clamp(Math.hypot(v.x, v.z) / 6), 7, dt); way = damp(way, clamp(v.x / 5, -1, 1), 8, dt); if (Math.abs(way) > 0.1) dir = Math.sign(way); beat = damp(beat, +!!(song && !song.paused), 4, dt); round = orbit.a * Math.PI / 180;
-      if (k > 0) sets[n].arrive?.(at.x - n * GAP);
-      /* which set he is on foot in, if any */
-      const work = kinds[n] === 'migration' && k > 0.5 && sets[n].hit, j = k < 0.02 ? i : work || k > 0.97 ? n : -1, P0 = j === i ? p : 0, passing = Math.abs(scrollY - pos) > H * (off ? 1.5 : 0.8) && off !== 1, ready = j >= 0 && !passing && !!sets[j].act && sets[j].act.ready?.() !== false && !(kinds[j] === 'stairs' && P0 < 0.03 && off < 0.25 && (owed || (trick !== HOP && jump < trick.time)));
-      let want = +ready; if (off === null) off = 0; if (mine !== j && j >= 0 && off > 0) { if (still || Math.abs(mine - j) > 1) off = 0; else want = 0; } // back on the board first
-      if (kinds[j] === 'city') owed = !still; else if (owed && (passing || (kinds[i] !== 'city' && kinds[i] !== 'stairs') || doll?.on)) owed = false;
-      if (owed && kinds[i] === 'stairs' && p > 0.03) owed = false;
-      if (owed && off < 0.25 && you.here && (kinds[i] === 'stairs' || k > 0.15)) { owed = false; const left = TRICKS.filter(q => q !== done); trick = done = left[Math.floor(Math.random() * left.length)]; jump = 0; keys.wave(at.x, at.z); }
-      if (want && off === 0) { // off the board
-        const a = sets[j].act, jumps = fresh || still; mine = j; cur = jumps ? a.goal(P0) : a.first?.(P0) ?? 0; to = null; big = spot(j, P0).size; if (a.got) a.got.set(at.x - j * GAP, 0, at.z); const S = place(cur); change = clamp(0.5 + 0.04 * Math.hypot(S.x - at.x, S.y - at.y, S.z - at.z), 0.55, 0.95); if (jumps) off = 1;
-        if (glide && kinds[j] === 'keyboard' && !still && !fresh && you.here) { off = 1; limp().fall(sets[j], v3.set(5, 1, 0), undefined, false); jump = 9; }
-      } else if (!want && off === 1) change = clamp(0.5 + 0.04 * Math.hypot(me.position.x - at.x, me.position.y - at.y, me.position.z - at.z), 0.55, 0.95);
-      const set = sets[mine], a = set?.act; if (!want && off > 0.9 && j === mine && !passing && you.here && !still && !doll?.on) { limp().fall(here(), v3.set(0, 1, 0), undefined, false); } // the seat was pulled away
-      off = still ? want : clamp(off + clamp(want - off, -dt / change, dt / change)); if (want && down() && off === 1 && cur === 0 && a.got && doll.hips.y < 2) a.got.set(doll.hips.x - mine * GAP, 0, clamp(doll.hips.z, -3, 5)); // he gets up where he fell
-      /* the next step on foot */
-      if (off > 0 && a) {
-        if (want && off === 1 && !doll?.on) {
-          const g = a.goal(P0); if (still) { cur = g; to = null; } else if (to === null) { const m = a.next ? a.next(cur, g) : cur + Math.sign(g - cur); if (m !== cur) { to = m; part = 0; } }
-          if (to !== null) { const P = place(cur), Q = ahead(a); if (P && Q) { const T = move(P, Q, part); part += dt / T * (a.brisk ? Math.min(5, 1 + 0.8 * (g - to) ** 2) : 1 + P0); if (part >= 1) { cur = to; to = null; a.land?.(cur); } } }
-        }
-        const P = place(cur), Q = to !== null && ahead(a); if (P) Q ? move(P, Q, Math.min(part, 1)) : stay(P);
+      const dark = html.dataset.theme === 'dark'; if (dark !== night) { night = dark; if (fresh || still) dress = +dark; else if (onFoot && turn === 1 && !doll?.on && kinds[mine] === 'city') begin(true, 0.75); } dress = still ? +dark : clamp(dress + clamp(+dark - dress, -dt / 0.5, dt / 0.5)); you.suit(ease(dress), i, n, ease(k)); ropes.day.copy(you.hue[0]).multiplyScalar(0.55); ropes.glint.copy(you.hue[1]);
+      if (t > 2.5 || still) (night ? car : lorry).call(); pace = dt; clock = t; round = orbit.a * Math.PI / 180; half = c.dist * Math.tan(camera.fov * Math.PI / 360) * camera.aspect; beat = damp(beat, +!!(song && !song.paused), 4, dt); if (camX === null) camX = c.x;
+      const j = k < 0.02 ? i : k > 0.97 ? n : -1, P0 = j === i ? p : 0, set = sets[j], open = j >= 0 && !!set.act && set.act.ready?.() !== false, rush = Math.abs(scrollY - pos) > H * 0.6, leaps = open && !!set.act.leaps; flow = damp(flow, Math.abs(c.x - camX) / Math.max(dt, 0.001), 12, dt); const want = open && (onFoot ? mine === j : !rush && flow < (leaps ? 26 : 7));
+      if (doll?.on && !down()) doll.along(v3.set(onFoot ? 0 : c.x - camX, 0, 0)); // he gets up on the move
+      if (still) { if (open) { onFoot = true; mine = j; cur = set.act.goal(P0); to = null; turn = 1; fresh = false; } }
+      else {
+        if (camX !== null && (onFoot ? ACT.words : turn > quick)) along(at); // on the page or on a line he goes with the camera
+        const where = across(at); if (fresh || (Math.abs(where) > EDGE() + 0.05 && (onFoot || turn < 1 || down()) && !(onFoot && want && !doll?.on && sets[j].act.leaps))) { // out of sight: from there he comes in on a line
+          doll?.stop(); jump = 9; const from = fresh ? sets[Math.max(0, j)].act?.from || -1 : Math.sign(where); sx = from * EDGE(); dir = -from; onFoot = false; turn = 1; to = null; u = 0.1; run = 1; facing = dir; ropes.clear(); fresh = !you.here; }
+        if (onFoot && turn === 1 && !want && to === null && !doll?.on && settle > 0.25) { // off he goes; if his seat was pulled away, he falls
+          if (mine === j && you.here) limp().fall(here(), v3.set(0, 1, 0)); const s = Math.sign(c.x + (k > 0 ? (n - i) * 9 : 0) - at.x); dir = posWas !== null && Math.abs(pos - posWas) > 0.5 ? Math.sign(pos - posWas) : s || 1; sx = clamp(across(at), -1, 1); u = 0; hand = dir > 0 ? -1 : 1; run = 1; count = Math.floor(Math.random() * 3); facing = wrap(NOW.yaw - c.az * Math.PI / 180); quick = Math.abs(c.x - camX) > 25 * dt ? 0.08 : 0.22; begin(false, 1.05); }
+        if (onFoot && !want && !doll?.on && you.here) { if (to !== null) { if (part > 0.5) cur = to; to = null; } sx = clamp(across(at), -1, 1); u = 0; hand = dir > 0 ? -1 : 1; run = 1; facing = wrap(NOW.yaw - c.az * Math.PI / 180); quick = 0; begin(false, 0.8); } // the reader scrolls on while he is still in the air, or on his way to the next place: another line
+        let aim = null; if (!onFoot && turn === 1 && want) { mine = j; cur = set.act.first?.(P0) ?? 0; aim = place(cur); }
+        if (posWas !== null && Math.abs(pos - posWas) > 0.5) ahead_ = pos > posWas; if (!onFoot) swingBy(k > 0 && ahead_ ? n : i, k, c, want, aim, dt); wait = aim && turn === 1 ? wait + dt : 0; // from the start he keeps to the side that is free where he is going
+        if (aim && !doll?.on && you.here && (Math.abs(across(aim) - across(ON)) < Math.max(9 / half, 0.6) || wait > 0.7)) { to = null; straight(); const far = Math.hypot(aim.x - ON.x, aim.y - ON.y, aim.z - ON.z); begin(true, clamp(0.6 + 0.035 * far, 0.7, 1.05) / mix(1, 1.6, clamp(flow / 12))); }
       }
-      /* on the board, or under the glider */
-      jump += dt; const hopK = clamp(jump / trick.time), hop = Math.sin(Math.PI * hopK) * trick.up, heading = Math.atan2(-v.z, Math.abs(v.x) + 0.5) * dir, s = q.size * SIZE; ON.s = s; ON.x = at.x; ON.z = at.z; bar.set(at.x, at.y + REACH * s, at.z);
-      if (glide) { ON.yaw = dir * 1.15; ON.pitch = 0.72 + Math.sin(t * 1.3) * 0.06; const l = 1.62 * s, y = 0.6 * s; ON.x = bar.x - Math.sin(ON.yaw) * Math.sin(ON.pitch) * l; ON.y = bar.y - y - Math.cos(ON.pitch) * l; ON.z = bar.z - Math.cos(ON.yaw) * Math.sin(ON.pitch) * l; const cx = Math.cos(ON.yaw) * 0.42 * s, cz = -Math.sin(ON.yaw) * 0.42 * s; ON.L.set(bar.x + cx, bar.y, bar.z + cz); ON.R.set(bar.x - cx, bar.y, bar.z - cz); }
-      else { ON.y = at.y + 0.305 * s; ON.yaw = mix(look(at.x, at.z), heading, go); ON.pitch = 0; } flying = glide;
-      /* he is somewhere between the two */
-      tmp.set(ACT.x - ON.x, ACT.y - ON.y, ACT.z - ON.z); if (off === 0) { leaving = false; slip.set(0, 0, 0); } else if (want) { if (leaving) { slip.subVectors(carry, tmp); leaving = false; } slip.multiplyScalar(still ? 0 : Math.exp(-7 * dt)); } else leaving = true;
-      if (!leaving) carry.copy(tmp).add(slip); if (off === 0 || off === 1) span = carry.length(); if ((leaving || off === 0) && doll?.on) doll.along(flow);
-      const o = ease(off), on = 1 - o, arc = Math.sin(Math.PI * off), far = span, seated = ACT.sit * o, flip = far > 5 && off > 0 && off < 1 ? ease(1 - off) : ACT.flip * o, full = hopK === 1 ? 0 : Math.PI * 2 * ease(hopK), turn = (full * (trick.turn || 0) + Math.PI * 2 * ease(clamp((hopK - 0.15) / 0.7)) * (hopK < 1 ? trick.head || 0 : 0)) * dir; over = trick.head ? ease(clamp(hopK / 0.25)) * ease(clamp((1 - hopK) / 0.25)) * on : 0;
-      me.position.set(ON.x + carry.x * off, ON.y + carry.y * off + arc * (0.5 + Math.min(far, 8) * 0.16) + hop * mix(1.7, 1.1, o) * me.scale.x / SIZE * (1 - ACT.hands * o), ON.z + carry.z * off); me.rotation.y = turnTo(ON.yaw, ACT.yaw, o); me.scale.setScalar(mix(ON.s, ACT.s, o));
-      const speed = mix(glide ? 0 : go, ACT.go, o), lean = mix(way, ACT.way, o), eye = tmp.subVectors(camera.position, me.position), facing = wrap(Math.atan2(eye.x, eye.z) - me.rotation.y), lift = Math.atan2(eye.y - 2.4 * me.scale.x, Math.hypot(eye.x, eye.z)), tilt = flip * Math.PI * 2 + full * (trick.flip || 0) * on + over * Math.PI, spin = tilt + ON.pitch * on, afoot = ACT.walk * o;
-      rig.rotation.set(spin, turn, speed * 0 + Math.sin(Math.PI * 2 * hopK) * 0.3 * trick.up * on * dir); rig.position.set(still ? 0 : Math.sin(t * 0.9) * 0.07 * (1 - go) * on * !glide, 1.1 * (1 - Math.cos(tilt)) + (TOP - 2.2) * over, -1.1 * Math.sin(tilt));
-      you.pose({ go: speed * (1 - over), way: lean, air: Math.max(ACT.air * o, Math.min(1, hop) * (1 - seated), arc * 0.6, over), cheer: ACT.cheer * o, beat: beat * (1 - ACT.hands * o) * (1 - (glide ? on : 0)), fly: mode === 'sky' ? 1 : 0, eyes: doll?.eyes || 0, sit: seated, walk: afoot, step: ACT.step, tuck: Math.max(ACT.tuck * o, arc * 0.5, trick === HOP ? 0 : Math.min(1, hop) * 0.6 * on), trail: glide ? on : 0, turnTo: clamp(facing, -1.3, 1.3) * mix(0.45, 0.25, afoot) * (1 - ACT.hands * o * 0.7), lift: lift * (1 - ACT.hands * o), t: still ? 0 : t, dt }); // a jump is one full turn
-      if (o > 0.5) you.hold(ACT.L, ACT.R, ACT.hands * (leaving ? clamp(off * 5 - 4) : o * 2 - 1)); else if (glide) you.hold(ON.L, ON.R, 1 - o * 2);
-      if (!still && you.here && !doll?.on) { const s = here(), hit = s.strike?.(grip.position.x - s.group.position.x, grip.position.y, grip.position.z); if (hit) { limp().fall(s, hit.v.multiplyScalar(0.75).add(v3.set(0, 3, 0)), hit.y, off < 0.5 && !glide); jump = 9; } }
+      if (!onFoot && turn < quick && Math.abs(c.x - camX) > 25 * dt) quick = turn; // the reader speeds up: he does not stay behind
+      camX = c.x; posWas = pos; settle += dt; jump += dt; const act = sets[mine].act, leaving = turn < 1 && !onFoot; if (leaving && (turn >= quick || FROM.words)) along(FROM); seen.copy(camera.matrixWorldInverse); pan[0] = camera.projectionMatrix.elements[8]; pan[1] = camera.projectionMatrix.elements[9]; 
+      if (!doll?.on && turn < 1) { turn = Math.min(1, turn + dt / time); if (turn === 1 && onFoot) { settle = 0; act?.land?.(cur, flow); if (at.y < 0.5) pond.wave(at.x, at.z); } }
+      /* the next step on foot. Two places behind the reader he hurries a little, or skips one */
+      if (onFoot && act) {
+        if (turn === 1 && want && !doll?.on && !still) {
+          const g = act.goal(P0), hurry = act.leaps ? clamp(flow / 9) : 0; if (hurry && to !== null && to !== g && g !== cur && part < 0.6) { swap(place(to), place(g), part); to = g; } if (to === null && settle > 0.4 * (1 - hurry)) { const m = act.next ? act.next(cur, g) : cur + Math.sign(g - cur); if (m !== cur) { to = m; part = 0; straight(); } }
+          if (to !== null) { const A = off(place(cur)), B = place(to); if (A && B) { part += dt / move(A, bend(B, part), part) * (act.leaps ? mix(1, tall ? 1.6 : 2.3, hurry) : Math.abs(g - to) > 1 ? 1.35 : 1); if (part >= 1) { const flew = ACT.walk < 0.01 && !B.sit && !B.over && Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z) > 1; cur = to; to = null; if (flew) settle = 0; act.land?.(cur, flow); } } }
+        } else if (to !== null && !doll?.on) { const A = place(cur), B = place(to); part += dt / (A && B ? move(A, B, part) : 1); if (part >= 1) { cur = to; to = null; act.land?.(cur, flow); } } // the reader is gone already: he still ends this one
+        if (act.leaps && want && turn < 0.7) { const g = act.goal(P0); if (g !== cur) { swap(place(cur), place(g), turn); cur = g; } } // the step he comes down on may change on the way
+        const A = off(place(cur)), B = to !== null && place(to); if (A) B ? move(A, bend(B, part), Math.min(part, 1)) : stay(turn < 1 ? bend(A, turn) : A);
+        if (to === null && turn === 1) ACT.squat = Math.max(ACT.squat, (1 - late(settle, 0.2, 0.62)) * (1 - ACT.sit)); // he lands on his heels and gets up
+      }
+      /* between the two: from the way he was, to where he goes now */
+      const TO = onFoot ? ACT : ON; if (turn === 1) keep(NOW, TO);
+      else {
+        const e = ease(turn), bell = Math.sin(Math.PI * turn); for (const f of NUM) NOW[f] = mix(FROM[f], TO[f], e); NOW.words = 0; NOW.step = TO.step; NOW.hand = TO.hand || FROM.hand; NOW.A.copy(ON.A); const far = Math.hypot(TO.x - FROM.x, TO.y - FROM.y, TO.z - FROM.z);
+        if (onFoot) { // down from the line, turning over once if it is far enough
+          for (const f of 'xz') NOW[f] = mix(FROM[f], TO[f], turn); NOW.y = mix(FROM.y, TO.y, turn) + 4 * turn * (1 - turn) * (0.5 + 0.09 * Math.min(far, 10)); NOW.yaw = turnTo(FROM.yaw, TO.yaw, late(turn, 0.35, 0.95)); NOW.pitch = mix(wrap(FROM.pitch), 0, e);
+          NOW.sit = TO.sit * late(turn, 0.6, 0.96); NOW.over = TO.over * late(turn, 0.5, 0.95); NOW.tuck = bell * 0.75 * (1 - NOW.over); NOW.air = Math.max(bell * 0.7, FROM.air * (1 - turn)) * (1 - NOW.sit); NOW.kick = FROM.kick * (1 - late(turn, 0, 0.3)); NOW.trail = FROM.trail * (1 - late(turn, 0, 0.3)); NOW.squat = Math.max(TO.squat * late(turn, 0.5, 1), 0.85 * late(turn, 0.86, 1) * (1 - TO.sit) * (1 - TO.over)); NOW.web = Math.max(FROM.web * (1 - late(turn, 0, 0.12)), TO.over * late(turn, 0.3, 0.5)); NOW.line = +(TO.over > 0 && turn > 0.4); NOW.hand = TO.over && turn > 0.5 ? 0 : FROM.hand; if (TO.over) NOW.A.copy(TO.A);
+        } else { // a dip, a line out of his hand, and up
+          const g = late(turn, quick, 1); for (const f of 'xyz') NOW[f] = mix(FROM[f], TO[f], g); NOW.y += Math.sin(Math.PI * g) * 0.5; NOW.yaw = turnTo(FROM.yaw, TO.yaw, late(turn, 0.05, 0.6)); NOW.s = mix(FROM.s, TO.s, g); NOW.sit = FROM.sit * (1 - late(turn, 0.12, 0.42)); NOW.over = FROM.over * (1 - late(turn, 0.15, 0.6)); NOW.pitch = mix(wrap(FROM.pitch), TO.pitch, g); NOW.squat = Math.max(FROM.squat * (1 - turn), 0.6 * Math.sin(Math.PI * clamp(turn / 0.42)) * (1 - FROM.sit)) * (1 - FROM.over * 0.5); NOW.air = Math.max(TO.air * g, 0.6 * bell); NOW.trail = TO.trail * late(turn, 0.3, 0.7); NOW.kick = TO.kick * late(turn, 0.4, 0.9); NOW.web = late(turn, 0.02, 0.16); NOW.line = +(turn > 0.1); NOW.hand = TO.hand;
+        }
+      }
+      if (!still && !onFoot || turn < 1) { const x = v3.set(NOW.x, NOW.y + 1, NOW.z).project(camera).x, most = 1 - 1.7 / half; if (Math.abs(x) > most && Math.abs(x) < 3) { const m = camera.matrixWorld.elements, d = (Math.sign(x) * most - x) * -tmp.set(NOW.x, NOW.y + 1, NOW.z).applyMatrix4(camera.matrixWorldInverse).z / camera.projectionMatrix.elements[0], q = onFoot ? 1 - late(turn, 0.6, 1) : fresh || Math.abs(sx) > 1 ? 0 : 1; NOW.x += m[0] * d * q; NOW.y += m[1] * d * q; NOW.z += m[2] * d * q; } } // in the air he never leaves the screen
+      /* put him there */
+      const hopK = clamp(jump / HOP), hop = hopK < 1 ? Math.sin(Math.PI * hopK) : 0, seated = NOW.sit; me.position.set(NOW.x, NOW.y + hop * 1.3 * NOW.s / SIZE, NOW.z); me.rotation.y = NOW.yaw; me.scale.setScalar(NOW.s); at.copy(me.position); if (camX !== null && was.x) way = damp(way, clamp((at.x - was.x) / Math.max(dt, 0.001) / 6, -1, 1), 8, dt); was.copy(at);
+      const eye = tmp.subVectors(camera.position, me.position), aside = wrap(Math.atan2(eye.x, eye.z) - NOW.yaw), lift = Math.atan2(eye.y - 2.4 * NOW.s, Math.hypot(eye.x, eye.z)), side = NOW.hand === 1 ? 1 : NOW.hand === -1 ? -1 : 0, up = 1 - NOW.over;
+      rig.rotation.set(NOW.pitch, hopK < 1 ? Math.PI * 2 * ease(hopK) * dir : 0, NOW.over * (Math.PI - 0.0001) + NOW.roll + twist * 0.22 * up); rig.position.set(0, 1.1, 0).sub(v3.set(0, 1.1, 0).applyQuaternion(rig.quaternion)); if (NOW.over) { rig.rotation.y += Math.sin(t * 0.7) * 0.4 * NOW.over; rig.position.y += Math.sin(t * 1.1) * 0.12 * NOW.over; }
+      const settled = calm(), bare = settled && ACT.sit > 0.95 && !(ACT.car && sets[mine].racing); // the mask comes off when he sits down with the reader
+      you.pose({ go: NOW.go, way: NOW.way, air: Math.max(NOW.air, hop * (1 - seated)), cheer: NOW.cheer, beat: beat * (1 - NOW.web) * (1 - NOW.squat), eyes: doll?.eyes || 0, sit: seated, squat: NOW.squat, walk: NOW.walk, step: NOW.step, tuck: Math.max(NOW.tuck, hop * 0.5 * (1 - seated)), trail: NOW.trail * up, kick: NOW.kick * up, turnTo: clamp(aside, -1.3, 1.3) * mix(0.55, 0.3, NOW.walk) * up, lift: lift * mix(1, -0.6, NOW.over), drive: NOW.car * NOW.sit, mood: [Math.max(NOW.cheer, +(settled && settle < 1.4), +(hovered === grip)) * !doll?.on, +!!doll?.on, +(!onFoot || to !== null)], mask: still ? +!ACT.sit : bare ? 0 : 1, t: still ? 0 : t, dt });
+      const hopping = hopK < 0.75 && !seated && turn === 1, shot = hopping ? late(hopK, 0, 0.15) * (1 - late(hopK, 0.6, 0.75)) : NOW.web; if (hopping) NOW.A.set(at.x, at.y + 14, at.z);
+      const over = NOW.over > 0.5, first = hopping ? 1 : side || 1, swings = turn === 1 && !onFoot && !hopping, point = settled && sets[mine].act.point?.(), wide = 0.03 * Math.max(1, c.dist / 42); // first: the hand he hangs by
+      if (over) { const o = 0.55 * NOW.s; bone.hips.getWorldPosition(low); low.z += 0.34 * NOW.s; you.hold(v3.copy(low).setY(low.y + o * 0.55).clone(), low.clone().setY(low.y + o * 1.25), shot * NOW.over, shot * NOW.over); me.updateWorldMatrix(true, true); you.wrist('R', low); NOW.A.x = low.x; ropes.frame(1, !doll?.on, low, NOW.A, wide, 0, t, dt); ropes.frame(-1, false, low, low, wide, 0, t, dt); HANDS[1].on = true; }
+      else if (you.here) {
+        for (const h of [1, -1]) {
+          const q = HANDS[h], main = h === first && shot > 0.01, goal = main ? NOW.A : swings && ON.next && h !== first ? ON.B : point && h === (point.x > at.x ? 1 : -1) ? point : null, w = main ? shot : +!!goal; q.w = still ? w : damp(q.w, w, w > q.w ? 15 : 9, dt);
+          if (goal) { tmp.subVectors(goal, at); q.way.lerp(tmp, q.w < 0.08 ? 1 : 1 - Math.exp(-(goal === point ? 9 : 18) * dt)); q.to = goal; } q.on = !doll?.on && !!goal && goal !== point && q.w > 0.5 && (!main || (hopping ? hopK > 0.05 : !!NOW.line));
+        }
+        you.hold(v3.addVectors(at, HANDS[1].way).clone(), tmp.addVectors(at, HANDS[-1].way).clone(), HANDS[1].w, HANDS[-1].w, point ? 0 : 1); me.updateWorldMatrix(true, true);
+        for (const h of [1, -1]) { you.wrist(h === 1 ? 'L' : 'R', low); ropes.frame(h, HANDS[h].on, low, HANDS[h].to || low, wide, swings ? loose : 0, t, dt); }
+      } twist = damp(twist, over ? 0 : HANDS[1].on - HANDS[-1].on, 8, dt);
+      if (!still && you.here && !doll?.on) { const s = here(), hit = s.strike?.(grip.position.x - s.group.position.x, grip.position.y, grip.position.z); if (hit) { limp().fall(s, hit.v.multiplyScalar(0.75).add(v3.set(0, 3, 0)), hit.y); jump = 9; } }
       if (doll?.on) doll.frame(dt, t, k > 0.03 && j < 0);
-      { const there = off === 1 && to === null && ACT.words && !doll?.on; page.material.opacity = still ? 0.26 * there : damp(page.material.opacity, there ? 0.26 : 0, there ? 8 : 20, dt); page.visible = page.material.opacity > 0.01; if (page.visible && there) { page.material.color.copy(C.shadow); page.quaternion.copy(camera.quaternion); page.position.copy(me.position).addScaledVector(camera.getWorldDirection(v3), 0.55); } const up = me.position.y + 1; keys.hole.value.set(me.position.x - up * tone.sunX / tone.sunY, me.position.z - up * tone.sunZ / tone.sunY, page.material.opacity / 0.26); }
-      board(off > 0 && want ? a.board : glide ? 'back' : 'ride', dt); const top = a?.wing?.(cur); soar(glide && off < 1 ? 'fly' : want && top && P0 > 0.9 ? 'wait' : 'gone', t, dt);
-      /* what he stands on, and what he runs into */
-      sets.forEach((u, m) => { const x = me.position.x - m * GAP, near = u.group.visible && Math.abs(at.x - m * GAP) < 14, low = down(); u.foot = low ? (u.group.visible && doll.hips.y > 0.9 ? { x: doll.hips.x - m * GAP, z: doll.hips.z } : null) : near && !doll?.on && (off === 1 ? m === mine && ACT.air < 0.25 && !ACT.hands && !ACT.words : at.y > 0.9 && !glide) ? { x, z: me.position.z } : null; if (u.group.visible && at.y < 0.9 && off < 0.3 && !still && !low && !glide) u.nudge?.(at.x - m * GAP, at.z, v.x, v.z); });
-      grip.scale.setScalar(me.scale.x); if (down()) { grip.quaternion.copy(doll.turn.chest); grip.position.copy(doll.hips).add(v3.set(0, -0.95 * me.scale.x, 0).applyQuaternion(grip.quaternion)); } else { grip.quaternion.identity(); grip.position.copy(me.position); if (you.here) { bone.hips.getWorldPosition(v3); v3.y -= 0.9 * me.scale.x; grip.position.copy(v3); } } grip.updateMatrixWorld(); fresh = fresh && !you.here;
+      { const there = settled && ACT.words; page.material.opacity = still ? 0.26 * there : damp(page.material.opacity, there ? 0.26 : 0, there ? 8 : 20, dt); page.visible = page.material.opacity > 0.01; if (page.visible && there) { page.material.color.copy(C.shadow); page.quaternion.copy(camera.quaternion); page.position.copy(at).addScaledVector(camera.getWorldDirection(v3), 0.55); } const high = at.y + 1; pond.hole.value.set(at.x - high * tone.sunX / tone.sunY, at.z - high * tone.sunZ / tone.sunY, page.material.opacity / 0.26); }
+      if (you.here) { me.updateWorldMatrix(true, true); you.scarf.blow(1, still ? 0 : t, dt); }
+      /* what he stands on */
+      sets.forEach((s, m) => { const x = at.x - m * GAP, lying = down(); s.foot = lying ? (s.group.visible && doll.hips.y > 0.9 ? { x: doll.hips.x - m * GAP, z: doll.hips.z } : null) : s.group.visible && onFoot && m === mine && turn === 1 && !doll?.on && ACT.air < 0.25 && !ACT.words && !ACT.over ? { x, z: at.z } : null; });
+      grip.scale.setScalar(NOW.s); if (down()) { grip.quaternion.copy(doll.turn.chest); grip.position.copy(doll.hips).add(v3.set(0, -0.95 * NOW.s, 0).applyQuaternion(grip.quaternion)); at.copy(doll.hips); } else { grip.quaternion.identity(); grip.position.copy(at); if (you.here) { bone.hips.getWorldPosition(v3); v3.y -= 0.9 * NOW.s; grip.position.copy(v3); } } grip.updateMatrixWorld();
     } };
 })();
-
 /* what he says at the start, in a cloud: balls on springs, drawn as one smooth body that melts together (a small ray march, only over the cloud), with the words in front, always turned to the reader. It can be pulled about; clicked or hit it bursts and gathers again; it bursts too when he sets off */
 const cloud = (() => {
   let lines = sets[0].act.says; const small = innerWidth < 1024, wide = small ? 0.72 : 1;
@@ -995,7 +1149,7 @@ const cloud = (() => {
   };
   const body = new T.Mesh(new T.PlaneGeometry(8, 6.4), skin); body.frustumCulled = false; front.add(body);
   painters.push(() => { const dark = html.dataset.theme === 'dark'; seen.hi.value.setRGB(...(dark ? [0.9, 0.92, 1] : [1, 1, 1])); seen.lo.value.setRGB(...(dark ? [0.5, 0.55, 0.76] : [0.75, 0.8, 0.92])); });
-  const words = decal(front, 2.5 * wide, 1, 0, (c, w, h) => { c.fillStyle = '#0b0c0e'; c.textAlign = 'center'; c.textBaseline = 'middle'; lines.forEach((l, i) => { c.font = `600 ${h * 0.29}px "IBM Plex Sans", sans-serif`; c.fillText(l, w / 2, h * (0.33 + i * 0.36)); }); }, 768); words.rotation.x = 0; words.position.set(0, 0.06, 1); words.renderOrder = 2; words.material.opacity = 0; words.castShadow = false;
+  const words = decal(front, 2.5 * wide, 1, 0, (c, w, h) => { c.fillStyle = '#0b0c0e'; c.textAlign = 'center'; c.textBaseline = 'middle'; lines.forEach((l, i) => { c.font = `600 ${h * 0.29}px "IBM Plex Sans", sans-serif`; c.fillText(l, w / 2, h * (0.33 + i * 0.36)); }); }, 768); words.rotation.x = 0; words.position.set(0.02, 0.1, 0.02); words.renderOrder = 2; words.material.opacity = 0; words.castShadow = false;
   const hit = put(scene, new T.BoxGeometry(3.1 * wide, 1.7, 0.9), mat('block')); hit.visible = false; hit.userData.body = !still; const head = V(0, 0, 0), at = V(0, 0, 0), v = V(0, 0, 0), side = V(0, 0, 0), up = V(0, 0, 0), back = V(0, 0, 0), goal = V(0, 0, 0), face = V(0, 0, 0), off = V(0, 0, 0); let held = false, shown = 0, wait = 0.7, fresh = true, size = 1;
   const reach = out => { ray.setFromCamera(cursor, camera); const { origin: o, direction: d } = ray.ray; return out.copy(d).multiplyScalar((face.dot(at) - face.dot(o)) / face.dot(d)).add(o); };
   const burst = (x, y) => { if (!shown) return; shown = 0; wait = 1.1; held = false; for (const b of balls) { b.v.addScaledVector(side, b.x * 9 + (x || 0) + rnd() * 6 - 3).addScaledVector(up, b.y * 9 + (y || 0) + rnd() * 6).addScaledVector(back, rnd() * 5); } };
@@ -1019,58 +1173,13 @@ const cloud = (() => {
   };
 })();
 
-/* the floor: keycaps that follow the camera in whole steps, so it never seems to move. They lie level round a set and along the path, stand up in steps behind it,
-   sink under the mouse, light up as the rider passes, and wave() sends a ring through them */
-const keys = (() => {
-  const step = 2.1, nx = innerWidth < 1024 ? 44 : 58, nz = 46, sky = { value: 2 }, high = { value: 1 }, wide = { value: 1 }, edge = { value: V(0, 1, 0) }, glow = { value: 0 }, him = { value: V(0, 0, 0) }, hue = { value: new T.Color() }, mouse = V(0, 0, 0), waves = [], base = new T.Color(), city = stops.findIndex(e => e.dataset.stop === 'city'); let now = 0;
-  const cap = (() => { // only the sides and a soft top edge: a tenth of the triangles of box()
-    const wide = 0.99, soft = 0.1, corner = 0.16, at = [], up = [], idx = [], ring = [];
-    for (let k = 0; k < 4; k++) for (const a of [-1, 0, 1]) { const o = (k * 2 + 1) * Math.PI / 4, q = o + a * Math.PI / 4, m = (wide - corner) * Math.SQRT2; ring.push([Math.cos(o) * m + Math.cos(q) * corner, Math.sin(o) * m + Math.sin(q) * corner, Math.cos(q), Math.sin(q)]); }
-    for (const [y, f] of [[-9, 0], [-soft, 0], [-soft, Math.PI / 4], [-soft, Math.PI / 2]]) for (const [x, z, u, v] of ring) { const c = soft * (1 - Math.cos(f)); at.push(x - u * c, y + soft * Math.sin(f), z - v * c); up.push(u * Math.cos(f), Math.sin(f), v * Math.cos(f)); }
-    at.push(0, 0, 0); up.push(0, 1, 0);
-    for (let i = 0; i < 12; i++) { const j = (i + 1) % 12; for (let a = 0; a < 36; a += 12) idx.push(a + i, a + 12 + i, a + j, a + j, a + 12 + i, a + 12 + j); idx.push(48, 36 + j, 36 + i); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(at), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(up), 3)); g.setIndex(idx); return g;
-  })();
-  const melt = (m, shade = '') => { m.onBeforeCompile = sh => { // see-through behind centred text and beside a column of it (edge: from, to, how much), darker towards the foot, or lit from there by night
-    Object.assign(sh.uniforms, { sky1: sky, high, wide, edge, glow, him, hue });
-    sh.vertexShader = 'varying float deep; varying vec2 spot;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      deep = -position.y; vec4 where = vec4(position, 1.);
-      #ifdef USE_INSTANCING
-        where = instanceMatrix * where;
-      #endif
-      spot = (modelMatrix * where).xz;`);
-    sh.fragmentShader = 'uniform float sky1, high, wide, glow; uniform vec3 edge, him, hue; varying float deep; varying vec2 spot;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', shade + '\n#include <opaque_fragment>')
-      .replace('#include <fog_fragment>', '#include <fog_fragment>\n gl_FragColor *= (1. - smoothstep(sky1 - .75, sky1 + .02, gl_FragCoord.y / high * 2. - 1.)) * (1. - edge.z * (1. - smoothstep(edge.x, edge.y, gl_FragCoord.x / wide)));');
-  }; return m; };
-  const m = many(scene, cap, nx * nz, melt(new T.MeshStandardMaterial({ roughness: 0.85 }), `outgoingLight *= 1. - .34 * smoothstep(.1, 2.6, deep);
-    if (glow > 0.) { vec2 o = spot - him.xz; float q = exp(-dot(o * vec2(.55, 1.), o * vec2(.55, 1.)) * .022) + .22 * exp(-o.y * o.y * .02); outgoingLight += glow * hue * q * (smoothstep(.02, .5, deep) * 1.9 + .035); }`));
-  const plane = new T.PlaneGeometry(400, 400), lay = (material, order = 0) => { const o = put(scene, plane, material); o.rotation.x = -Math.PI / 2; o.castShadow = false; o.renderOrder = order; return o; };
-  const bed = lay(melt(new T.MeshBasicMaterial())); bed.receiveShadow = false; // seen where a gap points straight at the camera
-  const lid = lay(new T.MeshBasicMaterial({ colorWrite: false }), -5), shade = lay(new T.ShadowMaterial({ depthWrite: false })), hole = { value: V(0, 0, 0) }; // hole: x, z, how much. No shadow there: his own belongs on the words he sits on, not on the floor far behind them
+/* the floor is the page itself, with shadows on it. wave() sends rings through the lines drawn on it (back), the mouse bends them */
+const pond = (() => {
+  const plane = new T.PlaneGeometry(400, 400), lay = (material, order = 0) => { const o = put(scene, plane, material); o.rotation.x = -Math.PI / 2; o.castShadow = false; o.renderOrder = order; return o; }, waves = Array.from({ length: 5 }, () => ({ x: 0, y: 0, z: -99, w: 0, toArray(to, i) { to[i] = this.x; to[i + 1] = this.y; to[i + 2] = this.z; to[i + 3] = this.w; } })); let now = 0; // waves: x, z, when, how strong
+  const lid = lay(new T.MeshBasicMaterial({ colorWrite: false }), -5), shade = lay(new T.ShadowMaterial({ depthWrite: false })), hole = { value: V(0, 0, 0) }; lid.receiveShadow = false; // lid: what sinks into the floor is gone. hole: x, z, how much. No shadow there: his own belongs on the words he sits on, not on the floor far behind them
   shade.material.onBeforeCompile = sh => { sh.uniforms.hole = hole; sh.vertexShader = 'varying vec2 spot;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n spot = (modelMatrix * vec4(position, 1.)).xz;'); sh.fragmentShader = 'uniform vec3 hole; varying vec2 spot;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n gl_FragColor.a *= 1. - hole.z * (1. - smoothstep(2., 3.4, distance(spot, hole.xy)));'); };
-  lid.receiveShadow = false; // the clean floor: the page itself, with shadows on it. lid hides the keys that wait below
-  return {
-    sky, edge, hole, mouse, flat: [m, bed, lid, shade], wave(x, z) { if (!still && !paused) { waves.unshift([x, z, now]); waves.length = Math.min(4, waves.length); } },
-    frame(c, t, run) {
-      now = t; high.value = H * ratio; wide.value = W * ratio; const grid = tone.grid, seen = ease(clamp((grid - 0.6) / 0.4));
-      bed.visible = grid > 0.6; bed.position.set(c.x, -0.45, 0); bed.material.color.copy(C.page).lerp(tint.copy(C.grey).lerp(C.page, html.dataset.theme === 'dark' ? 0.85 : 0.1), clamp(grid * 10 - 9));
-      lid.visible = grid < 1; lid.position.set(c.x, 0.004 - 0.6 * seen, 0); shade.visible = tone.shade > 0.005; shade.position.set(c.x, 0.01, 0); shade.material.opacity = tone.shade; shade.material.color.copy(C.shadow);
-      glow.value = tone.glow; hue.value.copy(C.path); him.value.copy(trip.at);
-      const az = c.az * Math.PI / 180, fx = -Math.sin(az), fz = -Math.cos(az), cx = Math.round((c.x + fx * 18) / step), cz = Math.round((c.z + fz * 18) / step), dark = html.dataset.theme === 'dark', at = trip.at, dir = Math.sign(trip.way) || 1, quick = run * Math.abs(trip.way), low = at.y < 0.9 ? 0.5 : 0;
-      while (waves.length && t - waves.at(-1)[2] > 5) waves.pop(); m.visible = grid > 0 || run > 0.01 || waves.length > 0; if (!m.visible) return;
-      for (let i = 0; i < nx * nz; i++) {
-        const ix = cx + i % nx - nx / 2, iz = cz + Math.floor(i / nx) - nz / 2, x = ix * step, z = iz * step, v = Math.sin(ix * 12.9898 + iz * 78.233) * 43758.5453, n = v - Math.floor(v); // n: the key's own random number
-        const j = clamp(Math.round(x / GAP), 0, stops.length - 1), d = Math.min(Math.max(0, Math.hypot(x - j * GAP, z) - (j === city ? 21 : 11)), Math.max(0, Math.abs(z) - 7)); // how far from a set and from the path
-        const far = ease(clamp(d / 16)) * ease(clamp(((x - c.x) * fx + (z - c.z) * fz + 6) / 14)), swell = 0.5 + 0.5 * Math.sin(x * 0.17 + t * 0.35) * Math.sin(z * 0.2 - t * 0.28);
-        const near = mouse.y * Math.exp(-((x - mouse.x) ** 2 + (z - mouse.z) ** 2) * 0.07); let y = far * (0.35 + n * n * 1.7 + swell * 1.5) - 0.05 * swell * (1 - far) - near * 0.22, blue = near * 0.75 ; { const gx = x - at.x, gz = z - at.z, g2 = gx * gx + gz * gz, tail = -gx * dir; blue += run * 0.8 * Math.exp(-g2 * 0.06) + low * Math.exp(-g2 * 0.22) + (tail > 0 ? quick * 0.85 * Math.exp(-tail * 0.075 - gz * gz * 0.3) : 0); } // a lamp under the traveller and a streak of light behind
-        let ring = 0; for (const [wx, wz, w0] of waves) { const age = t - w0, q = Math.exp(-((Math.hypot(x - wx, z - wz) - age * 13) ** 2) * 0.12 - age * 0.9); y += q * mix(-0.32, 1.3, Math.min(far, clamp(d / 3))); blue += q * 0.85; ring = Math.max(ring, q); }
-        if (grid < 1) { const gx = x - at.x, gz = z - at.z, trail = run * Math.exp(-gz * gz / 9 - gx * gx / (gx * dir > 0 ? 7 : 90)), rise = ease(clamp(Math.max(trail * 1.9, ring * 2) - n * 0.35)), full = ease(clamp(grid * 1.6 - n * 0.6)); y = mix(mix(-0.9, 0.06 + n * 0.12, rise), y, full); blue = mix(Math.max(trail, ring * 0.6) * 0.9, blue, full); }
-        place(m, i, x, y - 0.03, z);
-        m.setColorAt(i, base.copy(C.page).lerp(dark ? C.plate : C.grey, dark ? 0.12 + n * 0.3 : 0.1 + n * 0.16).lerp(C.path, Math.min(0.9, blue)));
-      }
-      m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
-    },
-  };
+  return { hole, waves, mouse: V(0, 0, 0), flat: [lid, shade], wave(x, z, w = 0.7) { if (!still && !paused) { const q = waves.pop(); Object.assign(q, { x, y: z, z: now, w }); waves.unshift(q); } },
+    frame(c, t) { now = t; lid.position.set(c.x, 0.004, 0); shade.position.set(c.x, 0.01, 0); shade.material.opacity = tone.shade; shade.material.color.copy(C.shadow); } };
 })();
 
 /* the text of a stop rises word by word when the camera lands */
@@ -1124,11 +1233,7 @@ const shot = (i, p) => {
   const v = sets[i].view(p), r = room(i), tan = Math.tan(camera.fov * Math.PI / 360);
   return { ...v, ...r, x: v.x + i * GAP, dist: Math.max(v.h / (2 * tan * r.fh), v.w / (2 * tan * camera.aspect * r.fw)) };
 };
-/* clearings in the page colour behind the text, so a set never runs under it; they cross-fade between stops */
-const scrims = ['left', 'right', 'top'].map(k => [k, root.querySelector('.scrim--' + k)]);
 /* where the floor ends, in screen height (-1 to 1): under the text on a centred stop and on a tall screen, nowhere else */
-const skyline = i => tall ? 1 - 2 * free[i].under / H : sideOf(i) === 'left' || sideOf(i) === 'right' ? 2.4 : 0.14;
-const clears = (i, side) => !clean[i] && (tall ? side === 'top' && i > 0 : sideOf(i) === side); // the clean sets keep off the words by themselves
 /* the steps beside a set: the scroll through the stop is split evenly between them */
 const tales = stops.map(el => [...el.querySelectorAll('.how > div')]);
 tales.forEach((rows, i) => rows.forEach((r, n) => r.addEventListener('click', () => scrollTo({ top: tops[i][0] + tops[i][1] * (n + 0.5) / rows.length, behavior: still ? 'instant' : 'smooth' }))));
@@ -1142,14 +1247,16 @@ const swing = dt => {
   if (orbit.from?.on) return; if (still) orbit.v = 0; orbit.a = wrap((orbit.a + orbit.v * dt) * Math.PI / 180) * 180 / Math.PI; orbit.v = damp(orbit.v, 0, 2.4, dt);
   if (orbit.home) { orbit.v = 0; orbit.a = still ? 0 : damp(orbit.a, 0, 4.5, dt); orbit.e = still ? 0 : damp(orbit.e, 0, 4.5, dt); if (Math.abs(orbit.a) + Math.abs(orbit.e) < 0.05) { orbit.a = orbit.e = 0; orbit.home = false; } }
 };
-/* on the way to a set with another colour, that colour spreads over the page from under his board; behind him it runs back in */
+/* on the way to a set with another colour, that colour spreads over the page from under him; behind him it runs back in */
 const wash = document.createElement('i'), bar = document.querySelector('meta[name="theme-color"]'); wash.className = 'wash'; root.before(wash); let paper = '', over = null;
 painters.push(() => { paper = ''; });
+const navBar = document.querySelector('.nav'), route = document.querySelector('.route'), hues = []; let hue = ''; painters.push(() => { hues.length = 0; });
 const spill = (i, n, k) => {
-  const a = palette(i).paper, b = palette(n).paper, FULL = 0.78, here = k < FULL ? a : b, spreads = a !== b && k > 0 && k < FULL, above = clean[k > 0.5 ? n : i];
-  if (here !== paper) { paper = here; html.style.setProperty('--page', here); bar.content = here; } if (above !== over) { over = above; html.classList.toggle('is-over', above); }
-  wash.style.visibility = spreads ? 'visible' : 'hidden'; if (!spreads) return; tmp.copy(trip.at).project(camera); const x = (tmp.x + 1) / 2 * W, y = (1 - tmp.y) / 2 * H;
-  wash.style.backgroundColor = b; wash.style.clipPath = `circle(${((k / FULL) ** 1.6 * (Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 4)).toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
+  const a = palette(i).paper, b = palette(n).paper, above = !!sets[k > 0.5 ? n : i].words;
+  if (a !== paper) { paper = a; html.style.setProperty('--page', a); } if (above !== over) { over = above; html.classList.toggle('is-over', above); }
+  wash.style.visibility = a !== b && k > 0 ? 'visible' : 'hidden'; if (k > 0) { wash.style.backgroundColor = b; wash.style.opacity = ease(k).toFixed(3); } const near_ = k > 0.5 ? b : a; if (bar.content !== near_) bar.content = near_;
+  if (!hues.length && html.classList.contains('is-drawn')) for (const el of stops) hues.push(new T.Color(getComputedStyle(el).getPropertyValue('--accent').trim()));
+  if (hues.length) { const h = '#' + tint.copy(hues[i]).lerp(hues[n], ease(k)).getHexString(); if (h !== hue) navBar.style.setProperty('--hue', hue = h); } route.go?.(pos);
 };
 /* on the clean floor things also darken it where they touch it: the set seen from below, by nearness, blurred. Four small passes */
 const ground = (() => {
@@ -1158,15 +1265,119 @@ const ground = (() => {
   const blur = new T.ShaderMaterial({ depthTest: false, uniforms: { map: { value: null }, by: { value: new T.Vector2() } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D map; uniform vec2 by; varying vec2 u; void main() { float a = 0., w = 0.; for (int i = -6; i <= 6; i++) { float k = exp(-float(i * i) / 15.); a += texture2D(map, u + by * float(i)).a * k; w += k; } gl_FragColor = vec4(0., 0., 0., a / w); }' });
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), blur), room = new T.Scene(); quad.frustumCulled = false; room.add(quad);
   const out = put(scene, new T.PlaneGeometry(2 * S, 2 * S), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: a.texture }, dark: { value: new T.Color() }, much: { value: 0 } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D map; uniform vec3 dark; uniform float much; varying vec2 u; void main() { vec2 e = smoothstep(0., .12, u) * smoothstep(1., .88, u); gl_FragColor = vec4(dark, texture2D(map, vec2(u.x, 1. - u.y)).a * much * e.x * e.y);\n#include <colorspace_fragment>\n}' })); out.rotation.x = -Math.PI / 2; out.castShadow = out.receiveShadow = false; out.renderOrder = 1;
-  const flat = [out, ...keys.flat, ...sign.flat];
+  const flat = [out, ...pond.flat, ...sign.flat];
   return { frame(c) {
-    out.visible = false; if (tone.grid > 0.98) return; const seen = flat.map(o => o.visible), back = scene.background; flat.forEach(o => { o.visible = false; }); eye.position.set(c.x, 0.015, c.z); out.position.set(c.x, 0.018, c.z);
+    out.visible = false; const seen = flat.map(o => o.visible), back = scene.background; flat.forEach(o => { o.visible = false; }); eye.position.set(c.x, 0.015, c.z); out.position.set(c.x, 0.018, c.z);
     const fog = scene.fog; scene.fog = null; scene.overrideMaterial = near; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(a); renderer.clear(); renderer.render(scene, eye); scene.overrideMaterial = null; scene.fog = fog; flat.forEach((o, i) => { o.visible = seen[i]; });
     for (const r of [2.2, 1]) for (const [from, to, x, y] of [[a, b, r, 0], [b, a, 0, r]]) { blur.uniforms.map.value = from.texture; blur.uniforms.by.value.set(x / size, y / size); renderer.setRenderTarget(to); renderer.render(room, eye); }
-    renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = true; out.material.uniforms.dark.value.copy(C.shadow); out.material.uniforms.much.value = 0.5 * (1 - tone.grid); out.visible = true;
+    renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = true; out.material.uniforms.dark.value.copy(C.shadow); out.material.uniforms.much.value = 0.5; out.visible = true;
   } };
 })();
-let leanX = 0, leanY = 0, wantX = 0, wantY = 0, shown = null, near = false;
+/* ------------------------------------------------------------------ the background: drawn on the floor itself, in one piece; ?bg=1 window light, 2 ripples (test) */
+let BG = +(new URLSearchParams(location.search).get('bg') ?? 3); window.setBackground = n => { BG = n; dirty = true; };
+const back_ = {}; const back = (() => {
+  const half = [[8.6, 3.4], [5.6, 3.2], [5.2, 3.6], [8.6, 8.6], [13, 2.4], [6.4, 2.8], [5.5, 3]], u = { t: { value: 0 }, kind: { value: BG }, res: { value: new T.Vector2() }, side: { value: 0 }, top: { value: 2 }, fog: { value: new T.Vector2() }, much: { value: 0 }, line: { value: new T.Color() }, dark: { value: new T.Color() }, hot: { value: new T.Color() }, lit: { value: 0 }, glow: { value: 0 }, pokes: { value: pond.waves }, him: { value: V(0, 0, 0) }, mouse: { value: pond.mouse }, half: { value: half.map(h => new T.Vector2(...h)) }, rocks: { value: Array.from({ length: 28 }, () => new T.Vector3(0, 0, -99)) }, ping: { value: new T.Vector3(0, 0, -99) } };
+  const m = put(scene, new T.PlaneGeometry(GAP * (stops.length + 1), 110), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
+    vertexShader: 'varying vec3 w; varying float far; void main() { vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; q = viewMatrix * q; far = -q.z; gl_Position = projectionMatrix * q; }',
+    fragmentShader: `uniform float t, kind, side, top, much, lit, glow; uniform vec4 pokes[5]; uniform vec3 him, mouse; uniform vec2 res, fog, half_[7]; uniform vec3 rocks[28]; uniform vec3 line, dark, hot, ping; varying vec3 w; varying float far;
+      float pane(vec2 p, vec2 h, float s) { vec2 d = abs(p) - h; return smoothstep(s, -s, max(d.x, d.y)); }
+      void main() {
+        float j = clamp(floor(w.x / 64. + .5), 0., 6.); vec2 p = vec2(w.x - j * 64., w.z), h = half_[int(j)], c = gl_FragCoord.xy / res;
+        float words = side < 0. ? mix(1., smoothstep(.3, .56, c.x), -side) : mix(1., smoothstep(.7, .44, c.x), side); words *= smoothstep(top + .01, top - .2, c.y);
+        float keep = (1. - smoothstep(fog.x, fog.y, far)) * much; vec3 col = line; float a = 0.;
+        if (kind < 1.5) {
+          float turn = side > 0. ? 1. : -1., sway = sin(t * .22) * .35; vec2 q = vec2(p.x * turn, p.y + 1.); q = vec2(q.x * .86 + q.y * .5, q.y * .86 - q.x * .5); q.x += sway + q.y * .16; float glass = 0.;
+          for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) glass += pane(q - vec2(float(x) * 6.6, float(y) * 8.4), vec2(2.85, 3.75), .18 + .05 * abs(q.y));
+          float near = exp(-dot(p, p) / 620.); col = mix(dark, vec3(1.), clamp(glass, 0., 1.)); a = mix(.1, lit, clamp(glass, 0., 1.)) * near;
+        } else {
+          vec2 d2 = abs(p) - h; float r = 1.6, d = length(max(d2 + r, 0.)) + min(max(d2.x + r, d2.y + r), 0.) - r; if (kind > 2.5) for (int n = 0; n < 4; n++) { vec3 k = rocks[int(j) * 4 + n]; float q = length(p - k.xy) - k.z, m = clamp(.5 + .5 * (q - d) / 4., 0., 1.); d = mix(q, d, m) - 4. * m * (1. - m); } float v = d / 2.5 - t * .1, rings = 0., near = mouse.y * exp(-dot(w.xz - mouse.xz, w.xz - mouse.xz) * .06), under = him.z * exp(-dot(w.xz - him.xy, w.xz - him.xy) * .07);
+          for (int n = 0; n < 5; n++) { vec4 o = pokes[n]; float age = t - o.z, g = distance(w.xz, o.xy) - age * 10., env = o.w * smoothstep(-.01, .12, age) * exp(-age * 1.15) * step(age, 4.), s = g / 1.9, e = fwidth(s); v += env * .55 * sin(g * .9) * exp(-g * g * .05); rings += env * (1. - smoothstep(e * .8, e * 2.2, .5 - abs(fract(s) - .5))) * smoothstep(.9, .1, g) * exp(min(g, 0.) * .3) * smoothstep(.6, .3, e); }
+          v += near * .28; float f = fwidth(v), l = abs(fract(v) - .5);
+          a = (1. - smoothstep(f * .7, f * 1.9, .5 - l)) * smoothstep(.55, .2, f) * smoothstep(-.1, .8, d) * exp(-max(d, 0.) / 11.) * .62;
+          float ring = d - (t - ping.z) * 11., wave = exp(-ring * ring / 3.) * exp(-max(d, 0.) / 13.) * step(ping.z, t); float heat = clamp(wave * .8 + near * .9 + under + rings * 2., 0., 1.); col = mix(line, hot, heat); a = min(1., a * (1. + wave * .5 + heat * .7) + rings * .85); float pool = glow * (.13 * exp(-max(d, 0.) / 8.) + .16 * under), all_ = a + pool * (1. - a); col = mix(hot, col, a / max(all_, .001)); a = all_;
+        }
+        gl_FragColor = vec4(col, a * keep * words);
+        #include <colorspace_fragment>
+      }`.replace('half_[7]', 'half_[7]') })); u.half_ = u.half; delete u.half;
+  m.rotation.x = -Math.PI / 2; m.position.set(GAP * (stops.length - 1) / 2, 0.008, 0); m.castShadow = m.receiveShadow = false; m.frustumCulled = false; m.layers.set(1); m.renderOrder = -1; let next = 1.5;
+  back_.rocks = u.rocks.value; return t => {
+    m.visible = BG > 0; u.kind.value = BG; if (!m.visible) return;
+    const { i, p, k } = locate(pos), sign = j => ({ left: -1, right: 1 })[sideOf(j)] || 0; if (t > next) { next = t + 5; u.ping.value.z = t; }
+    u.t.value = still ? 0 : t; u.glow.value = tone.glow; u.him.value.set(trip.at.x, trip.at.z, 0.55 * clamp(1.5 - trip.at.y * 0.5)); u.much.value = (BG === 3 ? 1 - 0.65 * Math.sin(Math.PI * k) : 1); u.side.value = tall ? 0 : mix(sign(i), sign(Math.min(i + 1, stops.length - 1)), ease(k)); { const top = j => sign(j) && !tall ? 1.4 : 1 - free[j].under / H; u.top.value = mix(top(i), top(Math.min(i + 1, stops.length - 1)), ease(k)); } u.res.value.set(renderer.domElement.width, renderer.domElement.height); u.fog.value.set(scene.fog.near, scene.fog.far); u.line.value.copy(C.line); u.dark.value.copy(C.shadow); u.hot.value.copy(C.path); const y = C.page.r * 0.3 + C.page.g * 0.5 + C.page.b * 0.2; u.lit.value = y > 0.75 ? 0.95 : y > 0.35 ? 0.3 : y > 0.1 ? 0.11 : 0.05;
+  };
+})();
+/* one or two real things in every section, modelled from painted parts, in both themes. What would stand behind the text sinks away */
+const garden = (() => {
+  const paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: 2 }), glow = new T.MeshBasicMaterial({ vertexColors: true }), dark = () => html.dataset.theme === 'dark'; painters.push(() => paint.color.set(dark() ? '#a9b4da' : '#ffffff'));
+  const late = (x, a, b) => ease(clamp((x - a) / (b - a))), W_ = '#ffffff', INK = '#2a3147', STEEL_ = '#b9c4da', MINT_ = '#35d6a4', BLUE_ = '#3442f2', soft = (w, h, d, r, x = 0, y = 0, z = 0) => box(w, h, d, r).clone().translate(x, y, z), lying = (r, l, x = 0, y = 0, z = 0, n = 20) => new T.CylinderGeometry(r, r, l, n).rotateX(Math.PI / 2).translate(x, y, z);
+  const add = (parent, list, x = 0, y = 0, z = 0, material = paint) => { const m = new T.Mesh(join(list), material); m.position.set(x, y, z); m.castShadow = m.receiveShadow = material === paint; parent.add(m); return m; }, joint = (parent, x, y, z) => { const o = new T.Group(); o.position.set(x, y, z); parent.add(o); return o; };
+  const screen = (parent, w, h, x, y, z, draw) => { const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w); const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map })); m.position.set(x, y, z); parent.add(m); const show = (...a) => { draw(c.getContext('2d'), c.width, c.height, ...a); map.needsUpdate = true; }; show(0); return show; };
+  const slab = (c, x, y, w, h, r, fill) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+  const MAKE = {
+    /* Start: a laptop where code is being typed */
+    laptop(g) {
+      add(g, [[soft(3.3, 0.16, 2.2, 0.06), '#dfe6ff'], ...Array.from({ length: 44 }, (_, i) => [b_(0.2, 0.035, 0.2, -1.25 + (i % 11) * 0.25, 0.16, -0.62 + Math.floor(i / 11) * 0.26), i % 13 === 5 ? BLUE_ : '#46527a']), [b_(1, 0.012, 0.55, 0, 0.16, 0.72), '#c5cff5']]);
+      const lid = joint(g, 0, 0.14, -1.05); lid.rotation.x = -0.24; add(lid, [[soft(3.3, 2.15, 0.1, 0.045), '#dfe6ff'], [b_(3.1, 1.95, 0.012, 0, 0.1, 0.05), '#161b2e']]);
+      const rows = [[0, 5, 3], [1, 3, 6, 2], [1, 7], [2, 4, 5], [2, 2, 8], [1, 3], [0, 2], [0, 4, 4], [1, 6, 3], [1, 2, 5, 3], [0, 2]], tones = ['#8d98ff', '#5ff0c4', '#ff9d91', '#dfe4ff'], all = rows.reduce((n, r) => n + r.slice(1).reduce((a, b) => a + b), 0);
+      const show = screen(lid, 2.96, 1.78, 0, 1.08, 0.064, (c, w, h, typed) => { c.fillStyle = '#161b2e'; c.fillRect(0, 0, w, h); let left = typed; rows.some((r, i) => { let x = 16 + r[0] * 16; const y = 12 + i * 13; for (const [n, k] of r.slice(1).entries()) { const m = Math.min(k, left); if (m > 0) slab(c, x, y, m * 11, 7, 3, tones[(i + n) % 4]); x += m * 11 + (m === k ? 7 : 0); left -= m; if (left <= 0) { slab(c, x + 1, y - 2, 4, 11, 1, '#ffffff'); return true; } } return false; }); });
+      let was = -1; return t => { const n = Math.floor(t * 9) % (all + 24); if (n !== was) { was = n; show(Math.min(n, all)); } };
+    },
+    /* Work: the old data in a filing cabinet, and the helper that reads it */
+    cabinet(g) {
+      const A = '#f0564a', P = '#ffb8ad'; add(g, [[soft(2, 3.5, 1.7, 0.08), P], ...[0, 2].flatMap(n => [[soft(1.76, 1, 0.12, 0.04, 0, 0.14 + n * 1.12, 0.86), A], [b_(0.62, 0.1, 0.12, 0, 0.42 + n * 1.12, 0.96), W_], [b_(0.7, 0.26, 0.03, 0, 0.7 + n * 1.12, 0.92), W_]]), [b_(1.76, 1, 0.03, 0, 1.26, 0.85), '#a8342c'], [b_(1.1, 0.12, 0.9, -0.3, 3.5, 0), W_], [b_(1, 0.12, 0.84, -0.26, 3.62, 0.04), '#ffd9d3'], [b_(1.06, 0.12, 0.8, -0.34, 3.74, 0), W_]]);
+      const drawer = add(g, [[soft(1.76, 1, 0.12, 0.04), A], [b_(0.62, 0.1, 0.12, 0, 0.28, 0.1), W_], [b_(0.7, 0.26, 0.03, 0, 0.56, 0.065), W_], [b_(1.6, 0.7, 1.2, 0, 0.05, -0.66), '#d8463b'], ...Array.from({ length: 7 }, (_, i) => [b_(1.36, 0.36 + i % 3 * 0.06, 0.05, 0, 0.64, -0.2 - i * 0.15), i % 2 ? '#ffe3df' : W_]), ...[-0.4, 0.05, 0.4].map((x, i) => [b_(0.3, 0.1, 0.05, x, 1.02, -0.35 - i * 0.3), [BLUE_, MINT_, A][i]])], 0, 1.26, 0.86);
+      return t => { drawer.position.z = 0.86 + 1.05 * ease(clamp(0.5 + 0.9 * Math.sin(t * 0.55))); };
+    },
+    robot(g) {
+      const A = '#f0564a'; add(g, [[rod(0.5, 0.62, 0.24, 0, 0, 0, 24), INK], [rod(0.16, 0.16, 0.4, 0, 0.2), STEEL_], [soft(1.6, 1.4, 1.15, 0.26, 0, 0.55), W_], [soft(0.9, 0.62, 0.08, 0.04, 0, 0.92, 0.56), A], ...[0, 1, 2].map(i => [b_(0.6 - i * 0.14, 0.07, 0.03, -0.07 * i, 1.32 - i * 0.14, 0.645), W_]), [rod(0.18, 0.18, 0.2, 0, 1.92), STEEL_]]);
+      const head = joint(g, 0, 2.06, 0); add(head, [[soft(1.7, 1.15, 1.2, 0.3), W_], [soft(1.36, 0.68, 0.1, 0.05, 0, 0.24, 0.57), INK], [new T.CylinderGeometry(0.2, 0.2, 1.94, 18).rotateZ(Math.PI / 2).translate(0, 0.56, 0), A], [rod(0.035, 0.035, 0.42, 0, 1.12), STEEL_], [soft(0.22, 0.22, 0.22, 0.1, 0, 1.5), A]]); const eyes = add(head, [-0.32, 0.32].map(x => [b_(0.22, 0.3, 0.03, x, -0.15), '#7dffdc']), 0, 0.58, 0.68, glow);
+      const arm = (s, hold) => { const o = joint(g, s * 0.94, 1.72, 0.05); add(o, [[new T.CylinderGeometry(0.17, 0.17, 0.24, 16).rotateZ(Math.PI / 2), A], [soft(0.22, 0.95, 0.24, 0.1, s * 0.06, -0.95), W_], [soft(0.3, 0.26, 0.32, 0.1, s * 0.06, -1.14), A], ...(hold ? [[new T.BoxGeometry(0.95, 0.07, 0.66).translate(s * 0.02, -1.2, 0.3), '#ffd9d3'], [new T.BoxGeometry(0.5, 0.08, 0.1).translate(s * 0.02, -1.2, 0.22), A]] : [])]); return o; }, L = arm(-1, true), R = arm(1, false);
+      return t => { head.rotation.y = Math.sin(t * 0.6) * 0.45; head.rotation.z = Math.sin(t * 0.9) * 0.05; const b = t % 3.7; eyes.scale.y = b < 0.14 ? 0.12 : 1; L.rotation.x = -1.05 + Math.sin(t * 0.8) * 0.18; const w = clamp(Math.sin(t * 0.5) * 3 - 1.6); R.rotation.z = w * (2.5 + Math.sin(t * 7) * 0.28); R.rotation.x = (1 - w) * Math.sin(t * 0.8) * 0.12; };
+    },
+    /* Systems: servers with a fan and blinking lights, and a stack of containers */
+    rack(g) {
+      const lights = []; add(g, [[soft(2.1, 3.9, 1.7, 0.08), '#a9dce9'], [b_(1.86, 3.6, 0.04, 0, 0.16, 0.84), INK], ...Array.from({ length: 6 }, (_, n) => [[b_(1.7, 0.46, 0.08, 0, 0.26 + n * 0.58, 0.86), n % 3 === 1 ? '#1495b8' : '#eaf8fc'], ...[0, 1, 2].map(k => [b_(0.62, 0.035, 0.02, -0.4, 0.36 + n * 0.58 + k * 0.1, 0.905), n % 3 === 1 ? '#bfe9f4' : '#7fb9ca'])]).flat(), [rod(0.62, 0.62, 0.14, 0, 3.9, 0, 26), '#7fc3d6'], [rod(0.54, 0.54, 0.02, 0, 4.04, 0, 26), INK]]);
+      for (const k of [0, 1, 2]) lights.push(add(g, Array.from({ length: 6 }, (_, n) => [b_(0.12, 0.12, 0.03, 0.26 + ((n * 2 + k) % 3) * 0.2, 0.43 + n * 0.58, 0.905), (n + k) % 4 ? '#35e0b0' : '#4fd0f0']), 0, 0, 0, glow)); const fan = add(g, [0, 1, 2, 3].map(i => [new T.BoxGeometry(0.46, 0.03, 0.18).rotateX(0.35).translate(0.27, 0, 0).rotateY(i * Math.PI / 2), '#d5f1f8']).concat([[rod(0.1, 0.1, 0.06), W_]]), 0, 4.07, 0);
+      return t => { fan.rotation.y = t * 5; lights.forEach((m, k) => { m.visible = still || Math.sin(t * (2.1 + k * 0.9) + k * 2 + g.position.x) > -0.45; }); };
+    },
+    containers(g) { const one = (y, x, r, c, c2) => [[b_(3.3, 1.3, 1.45), c], ...Array.from({ length: 11 }, (_, i) => [b_(0.13, 1.06, 1.53, -1.45 + i * 0.29, 0.12), c2]), ...[0, 1.2].map(q => [b_(3.36, 0.11, 1.55, 0, q), c2]), ...[-1, 1].map(k => [b_(0.05, 1.05, 0.05, 1.68, 0.13, k * 0.2), W_])].map(([q, p]) => [q.rotateY(r).translate(x, y, 0), p]); add(g, [...one(0, 0, 0, '#1ca3c7', '#1187a8'), ...one(1.31, 0.22, 0.05, '#ffffff', '#d5e9f0'), ...one(2.62, -0.12, -0.08, '#3f4dff', '#2c39d6')]); },
+    /* Experience: a cup, and his books with the cap of his degrees */
+    trophy(g) { const A = '#dd3a85', G = '#ffb48f'; const cup = joint(g, 0, 0, 0); add(cup, [[soft(1.5, 0.42, 1.5, 0.06), INK], [soft(1.1, 0.3, 1.1, 0.05, 0, 0.42), A], [b_(0.7, 0.16, 0.02, 0, 0.14, 0.76), G], [rod(0.15, 0.34, 0.75, 0, 0.72, 0, 24), G], [rod(0.92, 0.36, 1.3, 0, 1.42, 0, 32), G], [rod(1, 1, 0.13, 0, 2.7, 0, 32), '#ffcdb0'], [rod(0.86, 0.86, 0.02, 0, 2.82, 0, 32), '#c8734f'], ...[-1, 1].flatMap(k => [[b_(0.5, 0.14, 0.18, k * 1.12, 2.4), G], [b_(0.14, 0.8, 0.18, k * 1.32, 1.68), G], [b_(0.7, 0.14, 0.18, k * 0.96, 1.62), G]]), [rod(0.79, 0.66, 0.3, 0, 2.1, 0, 32), A]]); return t => { cup.rotation.y = Math.sin(t * 0.7) * 0.35; }; },
+    books(g) { const book = (y, w, d, h, c, r) => [[b_(w, h, d), c], [b_(w - 0.1, h - 0.12, d, 0.08, 0.06, 0.02), W_], [b_(0.02, h + 0.004, d + 0.004, -w / 2, 0), c], [b_(0.3, h * 0.4, 0.03, -w * 0.2, h * 0.3, d / 2 + 0.01), c]].map(([q, p]) => [q.rotateY(r).translate(0, y, 0), p]); add(g, [...book(0, 2.7, 1.9, 0.46, '#dd3a85', 0.1), ...book(0.46, 2.5, 1.8, 0.4, BLUE_, -0.14), ...book(0.86, 2.3, 1.7, 0.44, '#ff9ec7', 0.06)]); const cap = joint(g, 0, 1.3, 0); add(cap, [[rod(0.6, 0.68, 0.46, 0, 0, 0, 26), INK], [b_(1.75, 0.09, 1.75, 0, 0.46).rotateY(0.6), '#39415f'], [rod(0.07, 0.07, 0.07, 0, 0.55), MINT_], [new T.BoxGeometry(0.95, 0.03, 0.05).translate(0.47, 0.58, 0).rotateY(-0.55), MINT_]]); const string = joint(cap, 0.79, 0.57, 0.48); add(string, [[b_(0.05, 0.55, 0.05, 0, -0.55), MINT_], [b_(0.13, 0.24, 0.13, 0, -0.76), MINT_]]); return t => { string.rotation.z = Math.sin(t * 1.8) * 0.16; string.rotation.x = Math.sin(t * 1.3) * 0.12; cap.position.y = 1.3 + Math.max(0, Math.sin(t * 0.9) - 0.7) * 0.8; }; },
+    /* Stack: a toolbox, and the sign of the trade */
+    toolbox(g) { const A = '#6a35f0', D_ = '#4a1fc0'; add(g, [[soft(3, 1.15, 1.5, 0.08), A], [b_(3.06, 0.13, 1.56, 0, 1.08), D_], [b_(2.76, 0.06, 1.28, 0, 1.17), '#2b1470'], [soft(0.44, 0.34, 0.1, 0.04, -0.85, 0.72, 0.77), W_], [soft(0.44, 0.34, 0.1, 0.04, 0.85, 0.72, 0.77), W_], [b_(0.14, 0.95, 0.24, -1.36, 1.15), D_], [b_(0.14, 0.95, 0.24, 1.36, 1.15), D_], [new T.CylinderGeometry(0.11, 0.11, 2.72, 14).rotateZ(Math.PI / 2).translate(0, 2.02, 0), W_],
+      ...[[b_(0.2, 1.5, 0.1), STEEL_], [b_(0.52, 0.24, 0.12, 0, 1.45), STEEL_], [b_(0.17, 0.34, 0.12, -0.18, 1.66), STEEL_], [b_(0.17, 0.34, 0.12, 0.18, 1.66), STEEL_]].map(([q, p]) => [q.rotateZ(0.3).translate(-0.5, 0.9, 0.34), p]), ...[[rod(0.055, 0.055, 0.8), STEEL_], [rod(0.15, 0.13, 0.75, 0, 0.75, 0, 10), '#ff7466'], [rod(0.1, 0.14, 0.1, 0, 0.68), W_]].map(([q, p]) => [q.rotateZ(-0.16).translate(0.35, 0.9, 0.36), p]), ...[[b_(0.15, 1.5, 0.15), '#d9a066'], [soft(0.75, 0.32, 0.32, 0.06, 0.06, 1.45), INK]].map(([q, p]) => [q.rotateZ(-0.34).translate(0.75, 0.75, -0.34), p])]); },
+    code(g) { const A = '#6a35f0', bar = (x, y, r, l, c) => [soft(l, 0.34, 0.5, 0.08).translate(0, -0.17, 0).rotateZ(r).translate(x, y, 0), c], o = joint(g, 0, 0.35, 0); add(o, [bar(-1.42, 1.56, 0.72, 1.25, A), bar(-1.42, 0.84, -0.72, 1.25, A), bar(0, 1.2, 1.25, 2.1, '#35d6a4'), bar(1.42, 1.56, -0.72, 1.25, A), bar(1.42, 0.84, 0.72, 1.25, A)]); return t => { o.position.y = 0.4 + Math.sin(t * 0.9) * 0.16; o.rotation.y = Math.sin(t * 0.5) * 0.3; }; },
+    /* Contact: a letterbox that gets mail, and a paper plane */
+    mailbox(g) {
+      const A = BLUE_, half = new T.CylinderGeometry(0.72, 0.72, 2.2, 28).rotateX(Math.PI / 2).translate(0, 2.55, 0); add(g, [[b_(0.26, 1.8, 0.26), '#8a9be0'], [soft(1, 0.14, 1, 0.05), '#aab8f0'], [b_(1.44, 0.85, 2.2, 0, 1.7), A], [half, A], [b_(1.2, 0.72, 0.03, 0, 1.78, 1.1), '#141c8c'], [lying(0.6, 0.03, 0, 2.55, 1.1, 26), '#141c8c'], [b_(0.7, 0.2, 0.04, -0.74, 2.2, 0.2).rotateY(0), '#5a68ff']]);
+      const door = joint(g, 0, 1.72, 1.12); add(door, [[b_(1.44, 0.85, 0.08), '#5a68ff'], [lying(0.72, 0.08, 0, 0.84, 0.04, 28), '#5a68ff'], [soft(0.3, 0.12, 0.12, 0.04, 0, 1.05, 0.1), W_]]); const flag = joint(g, 0.78, 2.3, 0.2); add(flag, [[b_(0.07, 1.05, 0.1), '#ff7466'], [b_(0.07, 0.36, 0.55, 0, 0.72, 0.28), '#ff7466']]);
+      const post = add(g, [[soft(1.1, 0.74, 0.07, 0.03), W_], ...[-1, 1].map(k => [new T.BoxGeometry(0.66, 0.05, 0.03).rotateZ(k * -0.5).translate(k * 0.27, 0.52, 0.05), '#aab8f0']), [lying(0.1, 0.04, 0, 0.36, 0.05, 14), '#ff7466']], 0, 2, 0);
+      return t => { const q = t % 7 / 7, open = Math.min(late(q, 0.1, 0.2), 1 - late(q, 0.5, 0.6)), go = late(q, 0.2, 0.45); door.rotation.x = open * 1.75; post.position.z = mix(3.6, 0.2, go); post.position.y = 2 + Math.sin(Math.PI * go) * 0.35 + (1 - go) * 0.5; post.scale.setScalar(q < 0.08 || q > 0.62 ? 0.001 : ease(clamp((q - 0.08) * 14))); flag.rotation.x = -1.5 * (1 - late(q, 0.58, 0.68) * (1 - late(q, 0.94, 1))); };
+    },
+    plane(g) { const o = joint(g, 0, 0, 0), geo = new T.BufferGeometry(), N = [0, 0, 1.5], L = [-1.05, 0.22, -1], R = [1.05, 0.22, -1], C0 = [-0.12, 0, -0.85], C1 = [0.12, 0, -0.85], K = [0, -0.5, -0.8]; geo.setAttribute('position', new T.BufferAttribute(new Float32Array([N, L, C0, N, C1, R, N, C0, K, N, K, C1].flat()), 3)); geo.computeVertexNormals(); add(o, [[geo, '#ffffff']]); return t => { const a = t * 0.42; o.position.set(Math.cos(a) * 2.4, 2.7 + Math.sin(a * 2) * 0.6, Math.sin(a) * 2.2); o.rotation.set(-Math.cos(a * 2) * 0.25, Math.atan2(-Math.sin(a) * 2.4, Math.cos(a) * 2.2), Math.sin(a) * 0.1 - 0.35); }; },
+  };
+  const SIZE_OF = { laptop: [2.2, 2.4], cabinet: [1.4, 3.8], robot: [1.4, 3.6], rack: [1.3, 4], containers: [2, 4], trophy: [1.4, 2.9], books: [1.6, 2], toolbox: [1.8, 2.8], code: [2, 2.2], mailbox: [1.5, 3.4], plane: [2.4, 3.4] };
+  /* per section: what, x, z, size, turn */
+  const PLAN = [
+    [['laptop', -9.9, -8.6, 1.05, 0.35]],
+    [['cabinet', -6.6, -10.6, 1.05, 0.3], ['robot', -2.9, -8.6, 1.05, 0.15]],
+    [['rack', -13.2, -8.6, 1, 0.2], ['rack', -10.4, -9.4, 1, 0.1], ['containers', 9.4, -12.4, 1.05, -0.25]],
+    [], // the town has its own
+    [['books', -14.6, -4.6, 1.1, 0.3], ['trophy', 14.2, -5.2, 1.1, -0.2]],
+    [['code', -2.6, -5.6, 0.72, 0.1], ['toolbox', 3.6, -5.4, 0.78, -0.15]],
+    [['mailbox', -11.4, -3.6, 1, 0.5], ['plane', 12.4, 4.2, 0.9, 0]],
+  ];
+  const items = PLAN.flatMap((list, j) => list.map(([name, x, z, s, r], n) => { const g = new T.Group(), move = MAKE[name](g), [wide, high] = SIZE_OF[name]; g.position.set(x + j * GAP, 0, z); g.rotation.y = r; g.visible = false; scene.add(g); back_.rocks[j * 4 + n].set(x, z, s * (name === 'plane' ? 0.1 : 1.3)); return { g, move, j, x: x + j * GAP, z, s, wide: wide * s, high: high * s, seed: j * 1.7 + n * 2.3, show: 0 }; }));
+  /* the text of each stop on the screen: nothing stands behind it */
+  let size = '', boxes = []; const read = () => { boxes = stops.map((el, j) => { const pin = (el.querySelector('.stop__pin') || el).getBoundingClientRect(), copy = el.querySelector('.stop__copy, .hero__c'), b = { l: 9e9, r: -9e9, t: 9e9, b: -9e9 }, range = document.createRange(); for (const c of copy.children) { range.selectNodeContents(c); const q = range.getBoundingClientRect(); if (q.width) { b.l = Math.min(b.l, q.left); b.r = Math.max(b.r, q.right); b.t = Math.min(b.t, q.top - pin.top); b.b = Math.max(b.b, q.bottom - pin.top); } } if (['left', 'right'].includes(sideOf(j))) { b.t = 0; b.b = H; } return b; }); };
+  const covered = (x, z, wide, high) => { const b = boxes[shown]; if (!b) return false; tmp.set(x, 0, z).applyMatrix4(camera.matrixWorldInverse); const unit = H / 2 * camera.projectionMatrix.elements[5] / Math.max(1, -tmp.z); tmp.applyMatrix4(camera.projectionMatrix); const X = (tmp.x + 1) / 2 * W, Y = (1 - tmp.y) / 2 * H, r = wide * unit + (W < 1024 ? 8 : 32); return X + r > b.l && X - r < b.r && Y - high * unit < b.b + 14 && Y > b.t; };
+  return (t, dt) => {
+    if (size !== W + 'x' + H) { size = W + 'x' + H; read(); }
+    for (const o of items) { const want = o.j === shown && !covered(o.x, o.z, o.wide, o.high); o.show = still ? +want : damp(o.show, +want, want ? 4 : 9, dt); o.g.visible = o.show > 0.01; if (!o.g.visible) continue; const k = ease(clamp(o.show)); o.g.scale.setScalar(o.s * k); o.move?.(still ? 1.6 : t + o.seed); }
+  };
+})();
+let veil = '0.00', leanX = 0, leanY = 0, wantX = 0, wantY = 0, shown = null, near = false;
 const ray = new T.Raycaster(), point = new T.Vector2(), cursor = new T.Vector2();
 function frame(t, dt) {
   let { i, p, k } = locate(pos);
@@ -1179,7 +1390,7 @@ function frame(t, dt) {
   sets[i].update({ p, a: 1, t, dt }); if (k > 0) sets[n].update({ p: 0, a: k, t, dt });
   const A = shot(i, p), B = k > 0 ? shot(n, 0) : A, c = {};
   for (const key in A) c[key] = mix(A[key], B[key], e);
-  c.dist += Math.sin(Math.PI * e) * 5; if (k > 0 && stops[i].dataset.stop === 'stairs') c.el += Math.sin(Math.PI * e) * 4; // the glider is seen from above
+  c.dist += Math.sin(Math.PI * e) * 5;
   swing(dt); c.az += orbit.a; c.dist *= 1 + 0.3 * Math.abs(Math.sin(orbit.a * Math.PI / 180)); c.el = clamp(c.el + orbit.e, 7, 78); leanX = damp(leanX, wantX, 4, dt); leanY = damp(leanY, wantY, 4, dt);
   const az = (c.az + leanX * 5) * Math.PI / 180, el = (c.el - leanY * 3) * Math.PI / 180;
   camera.position.set(c.x + c.dist * Math.sin(az) * Math.cos(el), c.y + c.dist * Math.sin(el), c.z + c.dist * Math.cos(az) * Math.cos(el));
@@ -1188,18 +1399,16 @@ function frame(t, dt) {
   const leave = clamp(k * 5), land = clamp(k * 5 - 4), aloft = k > 0 ? leave * (1 - land) : 0; // 1 while the camera is on its way
   trip.frame(i, n, p, k, c, t, dt); light(c); spill(i, n, k);
   sign(i, trip.at.x, n > i ? aloft : 0); between(i, n, e);
-  keys.sky.value = mix(k > 0 ? mix(skyline(i), skyline(n), land) : skyline(i), 2.4, tall ? 0 : aloft); if (tall) root.style.setProperty('--under', Math.round(c.under) + 'px');
   ray.setFromCamera(cursor, camera); const far = -ray.ray.origin.y / ray.ray.direction.y; // the mouse, on the floor
-  if (far > 0) ray.ray.at(far, tmp); keys.mouse.set(tmp.x, damp(keys.mouse.y, near && far > 0 && !paused && !still ? 0.9 : 0, 5, dt), tmp.z);
-  { const at = j => +(clean[j] && sideOf(j) === 'left'); keys.edge.value.set(W >= 1600 ? 0.37 : flat ? 0.47 : 0.43, W >= 1600 ? 0.53 : flat ? 0.56 : 0.6, k > 0 ? Math.max(at(i) * (1 - leave), at(n) * land) : at(i)); }
-  keys.frame(c, t, aloft);
+  if (far > 0) ray.ray.at(far, tmp); pond.mouse.set(tmp.x, damp(pond.mouse.y, near && far > 0 && !paused && !still ? 0.9 : 0, 5, dt), tmp.z);
+  { const v = Math.max((sets[i].veil || 0) * (1 - clamp(k * 6)), k > 0 ? (sets[n].veil || 0) * land : 0).toFixed(2); if (v !== veil) { veil = v; root.classList.toggle('is-veiled', v > 0); root.style.setProperty('--veil', v); } }
+  pond.frame(c, t);
   const here = still ? i : Math.abs(scrollY - pos) > H * 0.7 ? -1 : k < 0.05 ? i : k > 0.86 ? n : -1; // no text while flying past
   if (here !== shown) { shown = here; letGo(); if (stops[here]?.dataset.stop !== 'city') wheel(false); if (stops[here]?.dataset.stop !== 'layers') rack.duty(false); stops.forEach((el, j) => { el.classList.toggle('is-here', j === here); if (!j) el.classList.toggle('is-away', here !== 0); }); }
-  for (const m of lit) { if (!m.parent.visible) continue; const u = m.userData; use(u.j); u.glow = damp(u.glow, u.on, 9, dt); const g = u.glow; if (clean[u.j]) m.material.color.copy(C[u.from]).lerp(C.block, Math.min(1, g * 2)).lerp(C.accent, Math.max(0, g * 2 - 1)); else m.material.color.copy(C[u.from]).lerp(C.accent, g); }
-  for (const [side, el] of scrims) el.style.opacity = (k > 0 ? Math.max(clears(i, side) * (1 - leave), clears(n, side) * land) : +clears(i, side)).toFixed(2);
+  for (const m of lit) { if (!m.parent.visible) continue; const u = m.userData; use(u.j); u.glow = damp(u.glow, u.on, 9, dt); const g = u.glow; m.material.color.copy(C[u.from]).lerp(C.block, Math.min(1, g * 2)).lerp(C.accent, Math.max(0, g * 2 - 1)); }
   if (sets[i].act?.says) cloud.frame(dt, t);
   for (const l of labels) {
-    let on = sets[i] === l.set && k < 0.12 && l.show(p), x = 0;
+    let on = sets[i] === l.set && k < 0.03 && l.show(p), x = 0;
     if (on) { // hidden once its point leaves the screen or goes behind the text
       const v = l.at(p); tmp.set(v.x + i * GAP, v.y, v.z).project(camera); x = (tmp.x + 1) / 2 * W;
       const half = l.el.offsetWidth / 2 + 8, side = sideOf(i), edge = flat ? 0.48 : 0.43;
@@ -1209,7 +1418,7 @@ function frame(t, dt) {
     if (!on) continue;
     l.el.style.transform = `translate(${x.toFixed(1)}px, ${((1 - tmp.y) / 2 * H).toFixed(1)}px) translate(-50%, -50%)`;
   }
-  ground.frame(c); renderer.render(scene, camera);
+  { between(i, n, e); back(t); garden(t, dt); } ground.frame(c); renderer.render(scene, camera);
 }
 
 /* ------------------------------------------------------------------ pointer: whatever is on screen can be touched, also between two stops; the page's own links win */
@@ -1227,7 +1436,7 @@ const letGo = () => { if (orbit.from) { if (orbit.from.on) { thrown = true; if (
 addEventListener('pointerdown', e => {
   thrown = false; if (e.button) return; const mouse = e.pointerType === 'mouse', hit = mouse && !still ? pick(e) : null;
   if (!hit && e.isPrimary && !e.target.closest?.('a, button, input, label, .nav, .how, .roles')) {
-    if (mouse && keys.mouse.y > 0.05) keys.wave(keys.mouse.x, keys.mouse.z);
+    if (mouse && pond.mouse.y > 0.05) pond.wave(pond.mouse.x, pond.mouse.z, 1);
     if (!mouse || !e.target.closest?.('p, h1, h2, h3, li')) orbit.from = { x: e.clientX, y: e.clientY, a: orbit.a, e: orbit.e, t: performance.now(), on: false }; // text can still be selected
   }
   if (!hit?.userData.body) return; if (owner(hit).busy) { owner(hit).hop(hit); thrown = true; return; }
@@ -1292,6 +1501,17 @@ new ResizeObserver(measure).observe(document.body); addEventListener('resize', m
 addEventListener('scroll', () => { dirty = true; if (orbit.a || orbit.e) orbit.home = true; }, { passive: true });
 Promise.all(['500 40px "IBM Plex Mono"', '600 40px "IBM Plex Sans"'].map(f => document.fonts.load(f))).catch(() => {}).then(() => textures.forEach(f => f()));
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); html.classList.remove('is-3d', 'is-drawn'); renderer.setAnimationLoop(null); });
+/* the shapes and shaders of the sets not seen yet go to the graphics card a few a frame, so the first look at a set (Fleet above all) does not stop the page */
+const warm = (() => {
+  const plain = new T.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4(position, 1.); }', fragmentShader: 'void main() { gl_FragColor = vec4(0.); }' }), spot = new T.WebGLRenderTarget(1, 1), todo = []; let left = null;
+  return () => {
+    if (!left) { left = [...sets]; for (const s of sets) if (!s.group.visible) s.group.traverse(o => { if (o.isMesh && !o.isBatchedMesh) todo.push(o); }); }
+    const s = left.pop(); if (s) { if (!s.group.visible) renderer.compileAsync(s.group, camera, scene).catch(() => {}); return; }
+    if (!todo.length) return; const T0 = performance.now(), auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(spot);
+    while (todo.length && performance.now() - T0 < 2.5) { const o = todo.pop(), m = o.material, kids = o.children, seen = o.visible, cull = o.frustumCulled; o.material = Array.isArray(m) ? m.map(() => plain) : plain; o.children = []; o.visible = true; o.frustumCulled = false; renderer.render(o, camera); o.material = m; o.children = kids; o.visible = seen; o.frustumCulled = cull; }
+    renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = auto;
+  };
+})();
 renderer.setAnimationLoop(now => {
   if (now - last < 13) return; const raw = (now - last) / 1000, dt = Math.min(raw, 0.1); last = now; // a 200 Hz screen would draw three times as often as anyone can see
   if (still) { pos = scrollY; if (dirty) { dirty = false; frame(0, 1); } } else {
@@ -1299,7 +1519,7 @@ renderer.setAnimationLoop(now => {
     if (!paused) clock += dt;
     frame(clock, dt);
     if (raw < 0.1 && clock > 3) { slow += raw; frames++; } if (frames === 90) { if (slow / 90 > 0.026 && ratio > 0.8) renderer.setPixelRatio(ratio = Math.max(0.8, ratio * 0.8)); slow = frames = 0; } // a slow machine gets fewer pixels; a pause while loading does not count
-    const [tex] = uploads; if (tex) { uploads.delete(tex); renderer.initTexture(tex); } // one picture a frame, so the first look at a set does not stutter
+    const [tex] = uploads; if (tex) { uploads.delete(tex); renderer.initTexture(tex); } else if (clock > 0.6) warm(); // one picture a frame, so the first look at a set does not stutter
   }
   if (!html.classList.contains('is-drawn')) html.classList.add('is-drawn');
 });

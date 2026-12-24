@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#eef0f3">
+<meta name="theme-color" content="#e2ebff">
 <link rel="canonical" href="https://shain.prajanova.com/">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
@@ -37,7 +37,7 @@
 <link rel="stylesheet" href="assets/layout/layout.css">
 <style>
 :root {
-  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
+  --p-bg: #e2ebff; --p-surface: #ccd9ff; --p-ink: #0b0c0e; --p-muted: #4a5a8c;
   --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
   --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
   --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
@@ -113,7 +113,7 @@ try {
   </div>
 </header>
 
-<div class="world" aria-hidden="true"><canvas></canvas><i class="scrim scrim--left"></i><i class="scrim scrim--right"></i><i class="scrim scrim--top"></i><div class="world__labels"></div></div>
+<div class="world" aria-hidden="true"><canvas></canvas><div class="world__labels"></div></div>
 <button class="loop-pause world-pause" type="button" aria-pressed="false" aria-label="Pause the animation"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4.5 3h2.5v10H4.5zM9 3h2.5v10H9z"/><path class="i-play" d="M5 3l8 5-8 5z"/></svg></button>
 <audio class="song" src="assets/audio/chill-lofi.mp3" preload="none" loop></audio>
 
@@ -128,15 +128,15 @@ try {
         <div class="hero__send" role="group" aria-label="Send a request to a service"><button type="button" data-send="appointment-service">appointment-service</button><button type="button" data-send="record-service">record-service</button><button type="button" data-send="billing-service">billing-service</button><button type="button" data-send="ward-service">ward-service</button><button type="button" data-send="nursing-service">nursing-service</button><button type="button" data-send="video-consult-service">video-consult-service</button></div>
       </div>
     </div>
-    <p class="hero__hint">14 NestJS services, one Fargate task. <span class="hero__tap">Tap one to send it a request. Swipe sideways to look around.</span><span class="hero__throw">Throw them, or throw me. Drag the floor to look around.</span></p>
+    <p class="hero__hint"><span class="hero__tap">Tap one to send it a request. Swipe sideways to look around.</span><span class="hero__throw">Throw them, or throw me. Drag the floor to look around.</span></p>
     </div>
   </section>
 
   <div class="stop" id="migration" data-stop="migration" data-side="left" style="--len: 240vh" role="region" aria-labelledby="migration-h">
     <div class="stop__pin"><div class="wrap"><div class="stop__copy">
-      <h2 id="migration-h"><span class="big"><b>40</b> tables</span> <span class="line">LLM schema mapping for hospital data</span></h2>
+      <h2 id="migration-h"><span class="big"><b>LLM</b> pipeline</span> <span class="line">Schema mapping for data migrations</span></h2>
       <dl class="how">
-        <div><dt>Problem</dt><dd>Legacy hospital data had to fit a new, normalised 40-table schema.</dd></div>
+        <div><dt>Problem</dt><dd>Old data rarely fits a new schema. Tables, columns and names all differ.</dd></div>
         <div><dt>Pipeline</dt><dd>FastAPI and LangGraph map the old columns one step at a time, and can switch between OpenAI, Anthropic and Gemini.</dd></div>
         <div><dt>Safety</dt><dd>Nothing maps itself. A person approves each mapping on a Next.js review screen with schema diagrams.</dd></div>
       </dl>
@@ -259,8 +259,8 @@ try {
   const links = [...document.querySelectorAll('.nav__links .nav__link')], route = document.querySelector('.route'), cube = route.querySelector('b'), mail = document.querySelector('.nav__actions .btn');
   const parts = [document.querySelector('.hero'), ...links.map(a => document.querySelector(a.hash)), document.getElementById('contact')];
   let spans = [], at = [], now = -1;
-  const move = () => {
-    const y = scrollY; let i = 0; while (i < parts.length - 1 && y >= spans[i + 1][0]) i++;
+  const move = y => {
+    let i = 0; while (i < parts.length - 1 && y >= spans[i + 1][0]) i++;
     const k = i < parts.length - 1 ? Math.min(1, Math.max(0, (y - spans[i][1]) / (spans[i + 1][0] - spans[i][1] || 1))) : 0;
     const x = at[i] + (k ? (at[i + 1] - at[i]) * k : 0), turn = x / 13 * 90, lean = Math.abs(Math.sin(turn * Math.PI / 90));
     route.style.setProperty('--at', x + 'px'); cube.style.transform = `translate(-50%, ${-lean * 2.7}px) rotate(${turn}deg)`;
@@ -270,9 +270,9 @@ try {
   };
   const measure = () => {
     spans = parts.map(e => { const r = e.getBoundingClientRect(), top = r.top + scrollY; return [top, top + Math.max(0, r.height - innerHeight)]; });
-    const box = route.getBoundingClientRect(); at = [0, ...links.map(a => { const r = a.getBoundingClientRect(); return r.left + r.width / 2 - box.left; }), box.width]; move();
+    const box = route.getBoundingClientRect(); at = [0, ...links.map(a => { const r = a.getBoundingClientRect(); return r.left + r.width / 2 - box.left; }), box.width]; now = -1; move(scrollY);
   };
-  addEventListener('scroll', move, { passive: true }); addEventListener('resize', measure); new ResizeObserver(measure).observe(document.body); document.fonts.ready.then(measure);
+  route.go = move; addEventListener('scroll', () => { if (!document.documentElement.classList.contains('is-drawn')) move(scrollY); }, { passive: true }); /* once the world is drawn it says where he is, so the two go together */ addEventListener('resize', measure); new ResizeObserver(measure).observe(document.body); document.fonts.ready.then(measure);
 })();
 /* the music player: silent until play is pressed, and while the tab is hidden; it remembers the volume */
 (() => {
@@ -289,7 +289,7 @@ try {
 /* theme toggle: flips <html data-theme>, remembers the choice */
 (() => {
   const btn = document.querySelector('.theme-toggle'), html = document.documentElement;
-  const sync = () => { const dark = html.dataset.theme === 'dark'; btn.setAttribute('aria-pressed', dark); document.querySelector('meta[name="theme-color"]').content = dark ? '#0f1114' : '#eef0f3'; };
+  const sync = () => { const dark = html.dataset.theme === 'dark'; btn.setAttribute('aria-pressed', dark); document.querySelector('meta[name="theme-color"]').content = dark ? '#0f1114' : '#e2ebff'; };
   sync();
   btn.addEventListener('click', () => {
     html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';

@@ -3,30 +3,29 @@
 .is-drawn .world { opacity: 1; }
 html:not(.is-3d) :is(.world, .world-pause, .hero__hint) { display: none; }
 .world canvas { display: block; width: 100%; height: 100%; }
-.scrim { position: absolute; inset: 0; opacity: 0; }
-/* the clean sets: the world lies over the page, so he can sit on its words, and the page takes the colour of the section */
-:root { --work: #2230e8; }
-:root[data-theme="dark"] { --work: #131a78; }
+/* close to a set beside its text (the reader drives), the picture fades out under the words */
+.world.is-veiled canvas { mask-image: linear-gradient(90deg, rgb(0 0 0 / calc(1 - var(--veil))) 38%, #000 54%); }
+/* the page takes the colour of the section */
+:root { --work: #ffeae7; --systems: #dff4f9; --fleet: #e3f6e7; --experience: #ffeaf4; --stack: #eee9ff; --contact: #e2ebff; }
+:root[data-theme="dark"] { --work: #160f11; --systems: #0c1418; --fleet: #0c1510; --experience: #160e14; --stack: #110f1a; --contact: #0f1114; }
 .is-3d body { background: var(--page, var(--bg)); }
 .wash { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; z-index: 0; visibility: hidden; pointer-events: none; }
 html:not(.is-3d) .wash { display: none; }
 @media screen {
-  .is-over .world { z-index: 20; }
+  .is-over .world { z-index: 20; } /* where he sits on the words, the world lies over the page */
   .is-over main, .is-over .hero > .wrap { z-index: auto; }
   .is-over .hero { isolation: auto; } /* or its hint could not rise above the world */
   .is-over .hero__hint { z-index: 30; }
-  .is-3d.is-drawn #migration { --bg: var(--work); --ink: #fff; --muted: #ccd2ff; --accent: #fff; --line-strong: rgb(255 255 255 / .35); color: var(--ink); }
-  .is-3d.is-drawn #migration .how::before { background-color: #ffab2b; }
-  .is-3d.is-drawn #migration .how::after { background: #ffab2b; }
-  .tag[data-set="migration"] { --bg: var(--work); --ink: #fff; }
+  .is-3d.is-drawn :is(#contact, .footer) { --bg: var(--contact); }
+  .is-3d.is-drawn #migration { --bg: var(--work); --accent: #c4281e; } .is-3d.is-drawn #systems { --bg: var(--systems); --accent: #00647f; } .is-3d.is-drawn #fleet { --bg: var(--fleet); --accent: #14713b; } .is-3d.is-drawn #experience { --bg: var(--experience); --accent: #b8145c; } .is-3d.is-drawn #stack { --bg: var(--stack); --accent: #5726d6; }
+  .is-3d.is-drawn .stop .how::before { background-color: var(--accent); } .is-3d.is-drawn .stop .how::after { background: var(--accent); }
+  .tag[data-set="migration"] { --bg: var(--work); } .tag[data-set="layers"] { --bg: var(--systems); } .tag[data-set="city"] { --bg: var(--fleet); } .tag[data-set="stairs"] { --bg: var(--experience); } .tag[data-set="keyboard"] { --bg: var(--stack); }
+  [data-theme="dark"].is-3d.is-drawn #migration { --accent: #ff8a7d; } [data-theme="dark"].is-3d.is-drawn #systems { --accent: #4fd0f0; } [data-theme="dark"].is-3d.is-drawn #fleet { --accent: #5fdc8c; } [data-theme="dark"].is-3d.is-drawn #experience { --accent: #ff7ab4; } [data-theme="dark"].is-3d.is-drawn #stack { --accent: #a68bff; }
 }
-.scrim--left { background: linear-gradient(90deg, var(--bg) 43%, transparent 60%); }
-.scrim--right { background: linear-gradient(-90deg, var(--bg) 48%, transparent 63%); }
-.scrim--top { background: linear-gradient(var(--bg) calc(var(--under, 42%) - 20px), transparent calc(var(--under, 42%) + 40px)); }
 .world__labels { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; overflow: hidden; }
 .tag { position: absolute; left: 0; top: 0; width: max-content; padding: 4px 9px; border-radius: 6px; font: 500 13px/18px var(--font-mono); color: var(--ink); background: color-mix(in oklab, var(--bg) 82%, transparent); opacity: 0; transition: opacity 220ms ease; will-change: transform; }
 .tag--key { background: var(--ink); color: var(--bg); }
-.tag.is-on { opacity: 1; }
+.tag.is-on { opacity: 1; } .tag:not(.is-on) { transition-duration: 70ms; }
 @media (max-width: 639px) { .tag { padding: 2px 6px; font-size: 12px; line-height: 16px; } }
 html.can-press, html.can-press body { cursor: pointer; }
 html.can-grab, html.can-grab body { cursor: grab; }
@@ -40,7 +39,7 @@ html.is-grabbing, html.is-grabbing body { cursor: grabbing; user-select: none; }
 main, .footer { position: relative; z-index: 1; }
 
 /* nav: a floating tray of keys, cut from the same blocks as the world. No filter or transform on .nav: the phone menu is fixed inside it */
-:root { --tray: #dce0e8; --tray-side: #aab2c0; --key: #ffffff; --key-side: #b1b9c7; }
+:root { --tray: #f3f6ff; --tray-side: #9fb1ea; --key: #ffffff; --key-side: #a9b8ea; }
 :root[data-theme="dark"] { --tray: #262b34; --tray-side: #0a0b0e; --key: #dfe3ec; --key-side: #8d95a4; }
 .nav { background: none; border: 0; pointer-events: none; }
 .nav > .nav__bar { position: relative; pointer-events: auto; padding-block: 8px 6px; }
@@ -320,8 +319,6 @@ main, .footer { position: relative; z-index: 1; }
 /* phones on their side: words in one half, the set in the other */
 @media (max-width: 1023px) and (min-aspect-ratio: 6/5) {
   .is-3d :is(.nav__bar, .wrap) { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); } /* clear of the notch */
-  .scrim--left { background: linear-gradient(90deg, var(--bg) 47%, transparent 56%); }
-  .scrim--right { background: linear-gradient(-90deg, var(--bg) 49%, transparent 56%); }
   .is-3d :is(.stop__copy, #contact .stop__copy, .hero--centred .hero__c) { width: 47%; max-width: none; margin-inline: 0; justify-items: start; text-align: left; }
   .is-3d .stop#experience .stop__copy, .is-3d .stop#systems .stop__copy { margin-left: auto; }
   .is-3d :is(.how, .roles, .tools) { width: 100%; }
@@ -350,8 +347,6 @@ main, .footer { position: relative; z-index: 1; }
 /* a big screen: the page grows with it instead of leaving the sides empty */
 @media (min-width: 1600px) {
   :root { --container: min(84vw, 2080px); }
-  .scrim--left { background: linear-gradient(90deg, var(--bg) 37%, transparent 53%); }
-  .scrim--right { background: linear-gradient(-90deg, var(--bg) 43%, transparent 58%); }
   .is-3d .stop__copy { width: min(28vw, 700px); max-width: none; }
   .is-3d #contact .stop__copy { width: 100%; max-width: 1200px; }
   .stop h2 { font-size: clamp(48px, min(2.8vw, 5.4vh), 68px); }
@@ -375,3 +370,12 @@ main, .footer { position: relative; z-index: 1; }
   .tag { font-size: 16px; }
 }
 @media (max-width: 339px) { .hero--centred .btn-row .btn { padding-inline: 6px; font-size: 15px; } } /* both buttons fit on the smallest phones */
+
+@media (min-width: 1600px) { .is-3d #migration .how { max-width: 600px; } } /* the cards lie beside the words, not on them */
+/* the navbar and the big buttons take the colour of the section on screen: --hue is set by the world */
+.nav { --hue: var(--p-accent); --accent: var(--hue); --tray: color-mix(in oklab, var(--hue) 5%, #ffffff); --tray-side: color-mix(in oklab, var(--hue) 36%, #ffffff); --key-side: color-mix(in oklab, var(--hue) 32%, #ffffff); }
+[data-theme="dark"] .nav { --tray: color-mix(in oklab, var(--hue) 9%, #20242c); --tray-side: #0a0b0e; --key-side: #8d95a4; }
+.nav .route b, .nav .player__blocks--on i { background: linear-gradient(135deg, color-mix(in oklab, var(--hue) 78%, #ffffff), var(--hue) 60%, color-mix(in oklab, var(--hue) 80%, #000000)); }
+.nav .is-playing .player__key { background: var(--hue); color: var(--tray); }
+.is-3d.is-drawn .stop { --tray: color-mix(in oklab, var(--accent) 5%, #ffffff); --tray-side: color-mix(in oklab, var(--accent) 36%, #ffffff); } [data-theme="dark"].is-3d.is-drawn .stop { --tray: color-mix(in oklab, var(--accent) 9%, #20242c); --tray-side: #0a0b0e; }
+.is-3d .drive button:not([aria-pressed="true"]) { background: var(--accent); color: var(--bg); box-shadow: 0 5px 0 color-mix(in oklab, var(--accent) 62%, #000000); } .is-3d .drive button:not([aria-pressed="true"]):hover { box-shadow: 0 3px 0 color-mix(in oklab, var(--accent) 62%, #000000); } .is-3d .drive button:active { box-shadow: none; }

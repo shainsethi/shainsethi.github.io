@@ -106,62 +106,50 @@ for s, up in ((1, 0.0016), (-1, 0)): # brows lie on the skin
         br.append(sweep(pts, lambda p: (0, -1, .15), w * K, .0055 * K, 9, 8, .1, (.3, 1)))
 fix(new('brows', *join(br), MAT['hair']))
 
-# ---------- body
-S, E, Wr = (.385, .0, 1.665), (.56, .02, 1.36), (.685, -.06, 1.075)
-def torso(P, g=0):
-    z = P[:, 2]; w = lut(z, [.95, 1.1, 1.3, 1.5, 1.66, 1.76, 1.84, 1.95], [.285, .29, .31, .345, .365, .32, .2, .13]) + g; d = lut(z, [.95, 1.1, 1.3, 1.5, 1.66, 1.78, 1.86, 1.95], [.195, .205, .215, .225, .22, .19, .15, .12]) + g
-    e = 2.4; q = (np.abs(P[:, 0] / w) ** e + np.abs((P[:, 1] - .015) / d) ** e) ** (1 / e); return (q - 1) * np.minimum(w, d) * .92
-def sleeve(P, r=(.15, .13, .118)):
-    P = P * A(1, 1, 1); a = many([cone(P, S, E, r[0], r[1]), cone(P, E, Wr, r[1], r[2])], .03); t = ((P - A(*E)) @ (A(*Wr) - A(*E))) / .1; t2 = P[:, 2]; ang = np.arctan2(P[:, 1], P[:, 0] - .6)
-    f = np.sin(t2 * 62 + np.sin(ang * 2 + 1) * 1.6) * .0075 * np.exp(-((t2 - 1.36) / .1) ** 2) + np.sin(t2 * 85 + np.cos(ang * 2) * 1.4) * .007 * ss(1.26, 1.14, t2); return a + f
+# ---------- the suit: tight, two parts that overlap under the belt; its colours are painted on the page, from the place of every point
+S, E, Wr = (.35, .0, 1.62), (.545, .02, 1.33), (.685, -.06, 1.075)
+for n_, c_, r_ in (('suit', '#ffffff', .5), ('mask', '#ffffff', .45), ('sole', '#101322', .7)): mat(n_, c_, r_)
 half = lambda f: (lambda P: f(np.concatenate([np.abs(P[:, :1]), P[:, 1:]], 1)))
-def jacket(P):
-    x, y, z = P.T; f = np.sin(z * 30 + x * 14 + np.sin(x * 9) * 1.5) * .006 * ss(1.45, 1.1, z); body = both(torso(P, .062) + f, np.maximum(z - 1.86, 1.0 - z + .015 * np.cos(x * 8)), .03); body = uni(body, sleeve(P), .06)
-    hem = both(torso(P, .055), np.abs(z - 1.0) - .045, .015); body = uni(body, hem, .012); return body
-opening = lambda P: np.maximum(np.abs(P[:, 0]) - lut(P[:, 2], [.95, 1.2, 1.45, 1.62, 1.75, 1.86], [.125, .12, .135, .175, .235, .26]), P[:, 1])
-def shell(P): return sub(sub(jacket(P), torso(P, .012), .012), opening(P), .018)
-def wristcut(P): return ((P - A(*Wr)) @ ((A(*Wr) - A(*E)) / np.linalg.norm(A(*Wr) - A(*E)))) - .0
-def collar(P): return path(P, [(.215, -.225, 1.62), (.262, -.17, 1.73), (.30, -.03, 1.80), (.235, .17, 1.835), (0, .24, 1.83)], [.016, .026, .032, .034, .034], .05)
-def navy(P): return uni(both(shell(P), wristcut(P), .02), collar(P), .035)
-solid('jacket', half(navy), (-.9, -.36, .9), (.9, .36, 1.95), MAT['navy'], 6500)
-ax_ = (A(*Wr) - A(*E)) / np.linalg.norm(A(*Wr) - A(*E))
-def cuff(P): q = P - A(*Wr); t = q @ ax_; r = np.linalg.norm(q - t[:, None] * ax_, axis=1); return both(r - .1 + .004 * np.cos(t * 160), np.abs(t - .012) - .04, .02)
-solid('cuff', cuff, (.5, -.25, .92), (.88, .15, 1.2), MAT['navy'], 500, mirror=True)
-def facing(P): return both(both(shell(P) - .006, opening(P) - .042, .006), np.minimum(1.72 - P[:, 2], P[:, 2] - .99) * -1, .01)
-solid('facing', half(facing), (-.4, -.36, .92), (.4, .1, 1.9), MAT['taupe'], 1800, .009)
-def stripes(P):
-    z = P[:, 2] + .06 * (np.abs(P[:, 0]) - .2); chest = both(shell(P) - .005, np.minimum(np.abs(z - 1.485), np.abs(z - 1.43)) - .0125, .004); chest = np.maximum(chest, -(opening(P) - .045))
-    return chest
-solid('stripes', half(stripes), (-.78, -.36, 1.36), (.78, .36, 1.54), MAT['taupe'], 2400, .0065)
-def hoodie(P):
-    x, y, z = P.T; d = torso(P) + np.sin(z * 34 + np.sin(x * 12) * 1.2) * .004 * ss(1.35, 1.1, z); d = both(d, np.maximum(z - 1.8, .965 - z), .03); d = sub(d, ell(P, (0, -.17, 1.80), (.17, .24, .19)), .02); pocket = both(torso(P, .022), np.maximum(np.abs(z - 1.16) - .085, np.abs(x) - lut(z, [1.07, 1.25], [.17, .115])), .012); d = uni(d, pocket, .006)
-    return uni(d, both(torso(P, .012), np.abs(z - .965) - .035, .012), .008)
-solid('hoodie', hoodie, (-.45, -.34, .88), (.45, .34, 1.9), MAT['cream'], 3200)
-def hood(P):
-    big = path(P, [(.02, -.262, 1.60), (.11, -.245, 1.70), (.215, -.15, 1.815), (.25, .03, 1.89), (.165, .19, 1.92), (0, .245, 1.925)], [.04, .06, .078, .092, .108, .115], .05); bag = ell(P, (0, .265, 1.79), (.2, .115, .19)); big = uni(big, bag, .06)
-    lip = path(P, [(.012, -.262, 1.66), (.085, -.235, 1.765), (.17, -.135, 1.88), (.195, .03, 1.965), (.12, .165, 2.0), (0, .205, 2.005)], [.028, .034, .04, .046, .05, .052], .03); return uni(big, lip, .014) + np.sin(P[:, 0] * 30 + P[:, 2] * 24) * .0025
-solid('hood', half(hood), (-.42, -.38, 1.5), (.42, .45, 2.12), MAT['cream'], 3400, .01)
-solid('cords', half(lambda P: many([path(P, [(.05, -.285, 1.665), (.062, -.283, 1.56), (.066, -.262, 1.42), (.07, -.255, 1.33)], [.0115] * 4, 0), cone(P, (.07, -.255, 1.335), (.071, -.255, 1.29), .017)])), (-.1, -.33, 1.24), (.1, -.2, 1.72), MAT['white'], 700, .0055)
-solid('tee', lambda P: both(both(cone(P * A(1, .95, 1), (0, 0, 1.6), (0, .0, 2.0), .215, .198), P[:, 2] - 1.835 - .12 * P[:, 1], .02), 1.6 - P[:, 2], .02), (-.27, -.27, 1.55), (.27, .27, 1.95), MAT['tee'], 700, .012)
-Hp, Kn, An = (.15, .015, .96), (.175, -.012, .565), (.19, .03, .2)
+ZS = [.9, .97, 1.03, 1.1, 1.2, 1.34, 1.48, 1.6, 1.68, 1.76, 1.86, 1.95]
+def trunk(P, more=0):
+    z = P[:, 2]; w = lut(z, ZS, [.262, .268, .276, .29, .284, .29, .318, .336, .316, .258, .19, .172]) + more; d = lut(z, ZS, [.19, .196, .204, .216, .208, .208, .22, .212, .198, .185, .172, .162]) + more
+    e = 2.4; q = (np.abs(P[:, 0] / w) ** e + np.abs((P[:, 1] - .015) / d) ** e) ** (1 / e); return (q - 1) * np.minimum(w, d) * .92
+along = lambda P, a, b: ((P - A(*a)) @ (A(*b) - A(*a))) / float(np.linalg.norm(A(*b) - A(*a)))
+def arm(P): # a full sleeve that bunches up over its cuff
+    u, v = along(P, S, E), along(P, E, Wr); d = many([cone(P, S, E, .142, .122), ell(P, mixf(A(*S), A(*E), .5), (.142, .135, .19)), cone(P, E, mixf(A(*E), A(*Wr), .72), .124, .112), ell(P, mixf(A(*E), A(*Wr), .55), (.126, .122, .12))], .04)
+    d = d - .0065 * np.sin(u * 62 + P[:, 1] * 9) * ss(.16, .3, u) * ss(.12, .0, v) - .006 * np.sin(v * 74 - P[:, 1] * 7) * ss(.03, .12, v) * ss(.27, .2, v); return uni(d, cone(P, mixf(A(*E), A(*Wr), .8), mixf(A(*E), A(*Wr), .97), .088, .083), .014)
+def upper_(P):
+    out = uni(trunk(P, .03), ell(P, (.34, .0, 1.63), (.15, .14, .13)), .05); out = out - .006 * np.sin(P[:, 2] * 46 + P[:, 0] * 11) * ss(1.3, 1.12, P[:, 2]) * ss(1.02, 1.08, P[:, 2]); out = uni(out, arm(P), .035)
+    gap = both(np.abs(P[:, 0]) - lut(P[:, 2], [1.0, 1.5, 1.72, 1.9], [.062, .105, .15, .2]), P[:, 1] + .02) # it is worn open, over a dark shirt
+    d = uni(both(out, -gap, .018), trunk(P, -.004)); return both(d, np.maximum(P[:, 2] - 1.9, 1.02 - P[:, 2]), .02)
+solid('jacket', half(upper_), (-.95, -.36, .98), (.95, .36, 1.94), MAT['suit'], 13000, .0105)
+Hp, Kn, An = (.15, .015, .95), (.18, -.012, .565), (.192, .03, .24)
 def leg(P):
-    x, y, z = P.T; a = np.arctan2(y, x - .18); d = many([cone(P, Hp, Kn, .168, .142), cone(P, Kn, An, .142, .138)], .04)
-    return d + np.sin(z * 70 + np.sin(a * 2) * 1.5) * .009 * ss(.42, .24, z) + np.sin(z * 55 + np.cos(a + 1) * 2) * .006 * np.exp(-((z - .58) / .09) ** 2)
-def jeans(P):
-    z = P[:, 2]; d = uni(leg(P), both(torso(P, -.012), np.maximum(z - 1.08, .86 - z), .08), .05); d = both(d, .155 - z, .012); return uni(d, both(leg(P) - .008, np.abs(z - .185) - .028, .01), .006)
-solid('jeans', half(jeans), (-.42, -.28, .1), (.42, .3, 1.12), MAT['denim'], 4000)
-sole = lambda P: both(rbox(P * A(1, 1, 1), (.195, -.075, .05), (lut(P[:, 1], [-.36, -.2, .1, .22], [.105, .122, .105, .1]).mean() if 0 else .118, .285, .05), .045), ell(P, (.195, -.085, .05), (.135, .33, .3)), .02)
-solid('sole', sole, (.02, -.42, -.03), (.37, .26, .14), MAT['white'], 700, .009, mirror=True)
-upper = lambda P: both(many([ell(P, (.195, -.195, .115), (.108, .165, .088)), ell(P, (.195, .02, .14), (.1, .185, .12)), cone(P, (.195, .07, .15), (.195, .06, .235), .098, .088)], .07), .075 - P[:, 2], .012)
-solid('upper', upper, (.04, -.42, .04), (.35, .26, .36), MAT['white'], 1500, .009, mirror=True)
-solid('tabs', lambda P: many([both(upper(P) - .007, np.maximum(np.abs(P[:, 0] - .195) - .035, .1 - P[:, 1]), .006), both(both(upper(P) - .006, np.abs(P[:, 1] * .8 + P[:, 2] - .115) - .016, .004), P[:, 2] - .19, .004), both(sole(P) - .003, np.abs(P[:, 2] - .035) - .009, .003)]), (.03, -.42, .02), (.36, .27, .3), MAT['blue'], 1400, .0065, mirror=True)
-solid('laces', lambda P: many([cone(P, (.14, -.09 - k * .045, .235 - k * .019), (.25, -.095 - k * .045, .235 - k * .019), .0125) for k in range(4)]), (.1, -.27, .14), (.29, -.04, .27), MAT['taupe'], 500, .0065, mirror=True)
+    d = many([cone(P, Hp, Kn, .165, .13), ell(P, (.166, .0, .8), (.158, .165, .2)), cone(P, Kn, An, .13, .118), ell(P, (.188, .03, .4), (.13, .138, .13))], .05); return d - .007 * np.sin(P[:, 2] * 52 + P[:, 1] * 10) * ss(.58, .46, P[:, 2]) * ss(.24, .3, P[:, 2]) - .004 * np.sin(P[:, 2] * 60 - P[:, 1] * 12) * ss(.5, .58, P[:, 2]) * ss(.7, .6, P[:, 2])
+solid('jeans', half(lambda P: both(uni(leg(P), both(trunk(P) - .002, np.maximum(P[:, 2] - 1.1, .84 - P[:, 2]), .05), .06), .22 - P[:, 2], .02)), (-.42, -.28, .18), (.42, .3, 1.12), MAT['suit'], 6000, .0105)
+solid('belt', lambda P: both(trunk(P, .012) - .004 * np.cos(np.arctan2(P[:, 0], -P[:, 1]) * 40), np.abs(P[:, 2] - 1.0) - .05, .02), (-.34, -.3, .92), (.34, .3, 1.08), MAT['suit'], 2200, .009)
+def boot(P): # a high, heavy sneaker: toe, heel, a padded collar, a tongue
+    d = many([ell(P, (.2, -.19, .14), (.118, .19, .1)), ell(P, (.198, .03, .16), (.108, .15, .13)), cone(P, (.196, -.06, .2), (.194, .0, .27), .085, .08)], .06); d = uni(d, uni(cone(P, (.194, .035, .27), (.193, .035, .3), .118, .113), rbox(P, (.196, -.115, .275), (.052, .018, .075), .018, rot('x', 24)), .02), .02); return both(d, .07 - P[:, 2], .012)
+solid('upper', boot, (.05, -.44, .04), (.36, .26, .44), MAT['suit'], 2300, .009, mirror=True)
+def sole(P): q = P * A(1, 1, 0); w = 1 + .05 * np.cos(P[:, 2] * 60); return both(uni(ell(q, (.2, -.17, 0), (.128 * 1, .215, 1)), ell(q, (.198, .05, 0), (.116, .17, 1)), .08) - .006 * w, np.maximum(P[:, 2] - .098 - .02 * ss(-.2, -.4, P[:, 1]), -P[:, 2]), .018)
+solid('sole', sole, (.04, -.44, -.02), (.37, .27, .14), MAT['suit'], 1300, .009, mirror=True)
 def hand(P):
-    d = (A(*Wr) - A(*E)); d = d / np.linalg.norm(d); o = A(*Wr) + d * .03; side = A(0, -1, 0); side = side - d * (side @ d); side = side / np.linalg.norm(side); inn = np.cross(d, side); inn = inn if inn[0] < 0 else -inn; at = lambda a, b, c: tuple(o + d * a + side * b + inn * c)
-    palm = many([cone(P, at(0, 0, 0), at(.05, 0, 0), .052, .058), cone(P, at(.06, .032, .0), at(.105, .036, .008), .044, .036), cone(P, at(.06, -.03, .0), at(.1, -.034, .008), .042, .034)], .03); fs = []
-    for k, (b, l) in enumerate(((.05, .92), (.018, 1.0), (-.015, .96), (-.046, .82))): fs.append(path(P, [at(.1, b, .004), at(.1 + .062 * l, b, .016), at(.1 + .083 * l, b * .95, .058), at(.1 + .045 * l, b * .9, .083)], [.0235, .0225, .021, .0185], .012))
-    f = many(fs, .006); th = path(P, [at(.03, .045, .01), at(.075, .078, .034), at(.118, .072, .06)], [.028, .025, .021], .015); return uni(uni(palm, f, .014), th, .018)
-mat('hand', '#dba67c', .6); solid('hand', hand, (.55, -.28, .72), (.9, .12, 1.14), MAT['hand'], 1700, .0065, mirror=True)
+    d = (A(*Wr) - A(*E)); d = d / np.linalg.norm(d); o = A(*Wr) + d * .0; side = A(0, -1, 0); side = side - d * (side @ d); side = side / np.linalg.norm(side); inn = np.cross(d, side); inn = inn if inn[0] < 0 else -inn; at = lambda a, b, c: tuple(o + d * a + side * b + inn * c)
+    palm = many([cone(P, at(-.05, 0, 0), at(.05, 0, 0), .066, .062), cone(P, at(.06, .032, .0), at(.105, .036, .008), .05, .042), cone(P, at(.06, -.03, .0), at(.1, -.034, .008), .048, .04)], .03); fs = []
+    for k, (b, l) in enumerate(((.05, .92), (.018, 1.0), (-.015, .96), (-.046, .82))): fs.append(path(P, [at(.1, b, .004), at(.1 + .062 * l, b, .016), at(.1 + .083 * l, b * .95, .058), at(.1 + .045 * l, b * .9, .083)], [.0275, .0265, .025, .0225], .012))
+    f = many(fs, .008); th = path(P, [at(.03, .045, .01), at(.075, .078, .034), at(.118, .072, .06)], [.031, .028, .024], .015); return uni(uni(palm, f, .016), th, .018)
+solid('hand', hand, (.55, -.28, .72), (.9, .12, 1.18), MAT['suit'], 1900, .0065, mirror=True)
+# the helmet: round and full, with a dark glass front that is let in and swells; wide enough to stay clear of the face, so he can take it off
+TOP = float(C[2] + R[2] + .185); LOW = 1.95; HC = A(0, .0, (TOP + LOW) / 2); print('HELMET', HC, TOP)
+def slab(u, v, h, r): a, b = np.abs(u) - h[0] + r, np.abs(v) - h[1] + r; return np.hypot(np.maximum(a, 0), np.maximum(b, 0)) + np.minimum(np.maximum(a, b), 0) - r
+def shell(P):
+    z = P[:, 2]; k = 1 - .13 * ss(2.3, 1.95, z); q = np.stack([P[:, 0] / (.462 * k), P[:, 1] / (np.where(P[:, 1] < 0, .5, .49) * (1 - .1 * ss(2.25, 1.95, z))), (z - HC[2]) / ((TOP - LOW) / 2)], 1); e = 2.35
+    d = ((np.abs(q) ** e).sum(1) ** (1 / e) - 1) * .45; d = uni(d, ell(P, (0, -.37, 2.1), (.2, .15, .105)), .09); return uni(d, both(cone(P, (0, .02, 1.84), (0, .0, 2.05), .185, .22), 1.84 - z, .01), .05)
+glassy = lambda P: slab(np.arctan2(P[:, 0], -P[:, 1]) * .47, P[:, 2] - 2.4, (.45, .185), .15)
+def maskf(P):
+    g = glassy(P) + 9 * (P[:, 1] > .1); d = shell(P); fin = both(np.abs(P[:, 0]) - .062, 2.62 - P[:, 2] - .5 * np.maximum(P[:, 1], 0)) # a raised strip over the top
+    return d - .016 * ss(.05, .02, g) * ss(-.004, .006, g) + .02 * ss(.006, -.008, g) - .034 * ss(-.01, -.17, g) - .012 * ss(.008, -.008, fin) * ss(.0, .05, g)
+solid('mask', maskf, (-.6, -.7, 1.8), (.6, .7, 3.12), MAT['mask'], 11000, .0115)
 # ---------- headphones
 EZ, EY = HX[2] + .150 * K, .055; X0 = .40
 solid('cups', lambda P: uni(disc(P, (X0 + .035, EY, EZ), 0, .148, .043, .03), disc(P, (X0 + .08, EY, EZ), 0, .098, .02, .015), .012), (.3, -.15, EZ - .22), (.56, .26, EZ + .22), MAT['blue'], 1100, .009, mirror=True)
@@ -171,15 +159,6 @@ topz = C[2] + R[2] + .235; ring = []
 for t in np.linspace(-.12, math.pi + .12, 33): # the band: a flat strap over the hair
     c, n = np.array([math.cos(t) * (X0 + .05), EY, EZ + .08 + math.sin(t) * (topz - EZ - .08)]), np.array([math.cos(t) * (topz - EZ), 0, math.sin(t) * X0]); n /= np.linalg.norm(n); w = .05 + .02 * max(0, math.sin(t)); ring.append([c + n * math.copysign(abs(math.sin(a)) ** .6, math.sin(a)) * .021 + np.array([0, 1, 0]) * math.copysign(abs(math.cos(a)) ** .6, math.cos(a)) * w for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)])
 fix(new('band', [p for q in ring for p in q], [(i * 14 + j, i * 14 + (j + 1) % 14, (i + 1) * 14 + (j + 1) % 14, (i + 1) * 14 + j) for i in range(32) for j in range(14)], MAT['blue']))
-# ---------- a skateboard, its own object: grip on maple, a light under it, two trucks and four wheels. The wheels stand on z -.305
-def slab(z, h, inset=0): # a layer of the deck, with its nose and tail turned up
-    def f(P): x, y, zz = P.T; return both(np.linalg.norm(np.stack([np.maximum(np.abs(x) - .68, 0), y], 1), axis=1) - .335 + inset, np.abs(zz - z - .13 * ss(.62, 1.02, np.abs(x))) - h, .012)
-    return f
-span = ((-1.1, -.4, -.14), (1.1, .4, .16)); solid('deck', slab(-.030, .015, .004), *span, MAT['dark'], 1700, .0095); solid('ply', slab(-.054, .029), *span, mat('wood', '#c88a52', .6), 1700, .0095); solid('strip', slab(-.088, .013, .014), *span, MAT['glow'], 1300, .0095)
-corner = lambda P: np.abs(P) * A(1, 1, 0) + P * A(0, 0, 1) # one wheel makes four
-solid('trucks', lambda P: (lambda q: many([rbox(q, (.5, 0, -.104), (.115, .1, .016), .01), cone(q, (.5, 0, -.11), (.5, 0, -.185), .062, .042), cone(q, (.5, 0, -.185), (.5, .17, -.205), .044, .026), cone(q, (.5, .1, -.205), (.5, .345, -.205), .016)], .02))(corner(P)), (-.68, -.4, -.27), (.68, .4, -.07), mat('steel', '#b4bac6', .32), 1800, .0085)
-solid('wheels', lambda P: sub(disc(corner(P), (.5, .255, -.205), 1, .1, .062, .028), disc(corner(P), (.5, .33, -.205), 1, .05, .03, .008), .006), (-.64, -.36, -.33), (.64, .36, -.08), MAT['blue'], 2600, .0075)
-solid('hubs', lambda P: disc(corner(P), (.5, .275, -.205), 1, .053, .03, .008), (-.6, -.34, -.28), (.6, .34, -.13), MAT['white'], 900, .0075)
 tot = 0
 for o in bpy.context.scene.objects: n = sum(len(p.vertices) - 2 for p in o.data.polygons); tot += n; print('PART', o.name, n)
 import json; json.dump({'S': S, 'E': E, 'W': Wr, 'K': Kn}, open(out + '/joints.json', 'w')); print('TRIS', tot); bpy.ops.wm.save_as_mainfile(filepath=out + '/avatar.blend')
