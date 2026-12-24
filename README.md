@@ -8,6 +8,8 @@ Personal site of Shain Sethi. One hand-written `index.html`, no framework, no bu
 
 `share.jpg` (1200 by 630) is the link preview: a screenshot of the hero. Take a new one when the hero changes.
 
+In the light theme the sun rises on the way to Work and sets on the way to Stack; in the dark one the moon does the same. The moon is NASA's: `tools/moon/bake.mjs`.
+
 Every section has its own pale (light) or deep (dark) colour in `LOOKS`: Work red, Systems teal, Fleet green, Experience pink, Stack violet, Start and Contact blue. The matching page and accent colours are in `world.css`. In Start and Work the world lies over the text (`html.is-over`), so he can sit on it: `s.words` says on which element and where. In Fleet the city is an island; while the reader drives, the picture fades out under the text (`s.veil`). In Experience the steps rise as he reaches them, at most one ahead of him.
 
 `assets/vendor/three.min.js` is Three.js 0.188 bundled with esbuild from `tools/three-entry.js`, with only the exports `world.js` uses (`npm i three@0.188 esbuild`, then `esbuild tools/three-entry.js --bundle --minify --format=esm`). A new `T.something` needs a new bundle.
