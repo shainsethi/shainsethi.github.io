@@ -166,7 +166,7 @@ function toys(meshes, ground, bump) {
     send(o, home, flat, then, wait = 0, time = 1) { o.v.copy(o.c); o.home.copy(home); o.flat.copy(flat); o.then = then; o.time = time; o.age = -wait; o.state = 'back'; stir(o); }, // a flight to a new place
     nudge(x, z, vx, vz, y) { // whatever stands in the way of the traveller is pushed off; y: by one part of him, at that height
       const pace = Math.hypot(vx, vz); if (pace > 1.5) for (const o of bodies) {
-        if (o.fixed || (o.state !== 'home' && o.state !== 'loose') || (y === undefined ? o.c.y - o.tall / 2 > 1.2 : Math.abs(o.c.y - y) > o.tall / 2 + 0.4)) continue; const dx = o.c.x - x, dz = o.c.z - z, d = Math.hypot(dx, dz) || 0.01; if (d > o.r + (y === undefined ? 0.85 : 0.35)) continue;
+        if (o.gone || o.fixed || (o.state !== 'home' && o.state !== 'loose') || (y === undefined ? o.c.y - o.tall / 2 > 1.2 : Math.abs(o.c.y - y) > o.tall / 2 + 0.4)) continue; const dx = o.c.x - x, dz = o.c.z - z, d = Math.hypot(dx, dz) || 0.01; if (d > o.r + (y === undefined ? 0.85 : 0.35)) continue;
         wake(o); const f = Math.min(pace, 13) * 0.75 / pace; o.v.set(vx * f + dx / d * 3, 2.5 + rnd() * 3, vz * f + dz / d * 3); roll(o);
       }
     },
@@ -175,7 +175,7 @@ function toys(meshes, ground, bump) {
     strike(x, y, z) { const o = bodies.find(o => o.state === 'loose' && o.flung && !o.lie && o.v.lengthSq() > 40 && Math.hypot(o.c.x - x, o.c.z - z) < o.r + 0.5 && o.c.y > y - 0.3 && o.c.y < y + 3.2); if (!o) return null; const v = o.v.clone(); o.flung = false; o.v.multiplyScalar(-0.3); o.v.y = 4; roll(o); return { v, y: o.c.y }; }, // a thrown block that hits the traveller; cards are too light
     solid(c, was, r, most) { // one part of the traveller against the blocks: he lies on them and stops at their sides. was: where it was a step ago. Pushed out by `most` at a time, and without gaining speed
       let on = false; for (const b of bodies) {
-        if (b.lie || b === held || (b.state !== 'home' && b.state !== 'loose')) continue; const dx = c.x - b.c.x, dz = c.z - b.c.z, d = Math.hypot(dx, dz) || 0.01, side = b.r + r - d, up = b.c.y + b.tall / 2 + r - c.y; if (side <= 0 || up <= 0 || c.y + r < b.c.y - b.tall / 2) continue;
+        if (b.gone || b.lie || b === held || (b.state !== 'home' && b.state !== 'loose')) continue; const dx = c.x - b.c.x, dz = c.z - b.c.z, d = Math.hypot(dx, dz) || 0.01, side = b.r + r - d, up = b.c.y + b.tall / 2 + r - c.y; if (side <= 0 || up <= 0 || c.y + r < b.c.y - b.tall / 2) continue;
         if (up < side || up < 0.3) { on = true; c.y = Math.max(c.y, was.y); const f = Math.min(up, most); c.y += f; was.y += f; } else { const nx = dx / d, nz = dz / d, into = Math.min(0, (c.x - was.x) * nx + (c.z - was.z) * nz), f = Math.min(side, most); c.x += nx * (f - into); c.z += nz * (f - into); was.x += nx * f; was.z += nz * f; }
       } return on;
     },
@@ -1357,9 +1357,11 @@ let W = 0, H = 0, tops = [], free = [], tall = false, flat = false, clear_ = 0, 
 const bars = document.querySelector('.nav__bar'), sideways = matchMedia('(max-width: 1023px) and (min-aspect-ratio: 6/5)');
 const hero_el = document.querySelector('.hero'), hero_text = hero_el.querySelector(':scope > .wrap'), round_el = document.querySelector('.round'); let odo = 0;
 function measure() {
-  const w = innerWidth, h = root.clientHeight, resized = w !== W || h !== H, turned = tops.length && w !== W && locate(pos); W = w; H = h; flat = sideways.matches; tall = W < 1024 && !flat; // h is the screen without the browser's bars, so they can slide away without a resize
+  const w = innerWidth, h = root.clientHeight; if (!w || !h) return; // printing, or a frame that is not shown: keep the last size
+  hero_el.classList.remove('is-round'); // on the way back its words are fixed to the screen: measure them where they belong
+  const resized = w !== W || h !== H, turned = tops.length && w !== W && locate(pos); W = w; H = h; flat = sideways.matches; tall = W < 1024 && !flat; // h is the screen without the browser's bars, so they can slide away without a resize
   tops = stops.map(e => { const r = e.getBoundingClientRect(); return [r.top + scrollY, Math.max(0, r.height - H)]; });
-  round = !still && round_el?.offsetHeight ? document.documentElement.scrollHeight - H : 0; { const q = hero_text.getBoundingClientRect(); if (!hero_el.classList.contains('is-round')) { const y = q.top + scrollY; hero_el.style.setProperty('--y0', y + 'px'); hero_el.style.setProperty('--x0', q.left + 'px'); hero_el.style.setProperty('--w0', q.width + 'px'); } }
+  round = !still && round_el?.offsetHeight ? document.documentElement.scrollHeight - H : 0; { const q = hero_text.getBoundingClientRect(); hero_el.style.setProperty('--y0', q.top + scrollY + 'px'); hero_el.style.setProperty('--x0', q.left + 'px'); hero_el.style.setProperty('--w0', q.width + 'px'); }
   free = stops.map((el, i) => { // the room under each stop's text, with the browser's bars showing
     const under = el.querySelector('.stop__copy, .hero__c').getBoundingClientRect().bottom - (el.querySelector('.stop__pin') || el).getBoundingClientRect().top + 12;
     const hint = i ? null : el.querySelector('.hero__hint'), foot = i ? i === stops.length - 1 ? document.querySelector('.footer').offsetHeight : 12 : tall && hint.offsetHeight ? labelBox.clientHeight - hint.getBoundingClientRect().top + el.getBoundingClientRect().top + 12 : (hint.offsetHeight || -8) + 20;
@@ -1367,6 +1369,7 @@ function measure() {
   });
   sets.forEach((s, i) => { const q = s.words; if (!q) return; const b = q.el.getBoundingClientRect(), top = (stops[i].querySelector('.stop__pin') || stops[i]).getBoundingClientRect().top, room = b.top - top + b.height * q.down - bars.getBoundingClientRect().bottom - 4, tallest = Math.min(clamp(H * 0.224, 110, 236), room / 0.8); q.tall = tall || flat || tallest < 84 ? 0 : tallest; });
   clear_ = tall ? labelBox.clientHeight - document.querySelector('.duty').offsetHeight - 30 : H; // on a phone the on-call button stands over the set: no labels under it
+  hero_el.classList.toggle('is-round', back_home);
   if (resized) { renderer.setSize(W, H, false); camera.aspect = W / H; } dirty = true;
   if (turned) { const [top, len] = tops[turned.i], next = tops[turned.i + 1] || [round]; pos = top + len * turned.p + (turned.k ? turned.k * (next[0] - top - len) : 0); scrollTo({ top: pos, behavior: 'instant' }); } // turning the phone keeps your place
 }
@@ -1537,7 +1540,7 @@ const yard = []; const garden = (() => {
   return (t, dt) => {
     if (size !== W + 'x' + H) { size = W + 'x' + H; read(); }
     for (const y of yard) { y.group.position.x = PLACE[y.j]; if (y.j === shown) y.play.move(dt); }
-    for (const o of items) { o.x = PLACE[o.j] + o.shell.position.x; const want = o.j === shown && ((o.body && o.body.state !== 'home') || !covered(o.x, o.shell.position.z, o.wide, o.high)); o.show = still ? +want : damp(o.show, +want, want ? 4 : 9, dt); o.g.visible = o.show > 0.01; if (!o.g.visible) continue; const k = ease(clamp(o.show)); o.g.scale.setScalar(o.s * k); o.move?.(still ? 1.6 : t + o.seed); }
+    for (const o of items) { o.x = PLACE[o.j] + o.shell.position.x; const want = o.j === shown && ((o.body && o.body.state !== 'home') || !covered(o.x, o.shell.position.z, o.wide, o.high)); o.show = still ? +want : damp(o.show, +want, want ? 4 : 9, dt); o.g.visible = o.show > 0.01; if (o.body) o.body.gone = !o.g.visible; if (!o.g.visible) continue; const k = ease(clamp(o.show)); o.g.scale.setScalar(o.s * k); o.move?.(still ? 1.6 : t + o.seed); }
   };
 })();
 let veil = '0.00', leanX = 0, leanY = 0, wantX = 0, wantY = 0, shown = null, near = false;
@@ -1632,7 +1635,7 @@ addEventListener('pointermove', e => {
 addEventListener('click', e => { if (thrown) { thrown = false; return; } const hit = pick(e); if (!hit && door.w > 0.2 && !still && !e.target.closest?.('a, button, input, .nav')) heaven.touch.puff(e.clientX / W, 1 - e.clientY / H); if (hit) { if (e.pointerType !== 'mouse') hovered = hit; if (hit.userData.click) hit.userData.click(); else if (hit.userData.body) owner(hit).hop(hit); dirty = true; } });
 html.addEventListener('pointerleave', () => { near = false; });
 /* a link in a stop that is not on screen takes the keyboard there */
-stops.forEach((el, i) => el.addEventListener('focusin', () => { if (shown !== i) scrollTo({ top: tops[i][0] + tops[i][1], behavior: 'instant' }); }));
+stops.forEach((el, i) => el.addEventListener('focusin', () => { if (shown !== i) scrollTo({ top: !i && back_home ? round : tops[i][0] + tops[i][1], behavior: 'instant' }); }));
 const hero = sets[stops.findIndex(e => e.dataset.stop === 'platform')];
 document.querySelectorAll('[data-send]').forEach(b => {
   b.addEventListener('click', () => hero.send(b.dataset.send));
@@ -1685,7 +1688,7 @@ const warm = (() => {
   };
 })();
 renderer.setAnimationLoop(now => {
-  if (now - last < 13) return; const raw = (now - last) / 1000, dt = Math.min(raw, 0.1); last = now; // a 200 Hz screen would draw three times as often as anyone can see
+  if (now - last < 13 || !H) return; const raw = (now - last) / 1000, dt = Math.min(raw, 0.1); last = now; // a 200 Hz screen would draw three times as often as anyone can see
   if (still) { pos = scrollY; if (dirty) { dirty = false; frame(0, 1); } } else {
     pos = Math.abs(scrollY - pos) < 0.3 ? scrollY : pos + clamp(damp(pos, scrollY, 5.5, dt) - pos, -H * 14 * dt, H * 14 * dt); // never faster than fourteen screens a second
     if (round && scrollY >= round - 2 && pos > round - 3) { pos -= round; lap++; stops.forEach((_, j) => { PLACE[j] = (lap * stops.length + j) * GAP; sets[j].group.position.x = PLACE[j]; }); scrollTo({ top: 0, behavior: 'instant' }); } // once round
