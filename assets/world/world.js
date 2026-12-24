@@ -9,39 +9,65 @@ import * as T from '../vendor/three.min.js';
 const html = document.documentElement;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.querySelector('.world'), canvas = root.querySelector('canvas'), labelBox = root.querySelector('.world__labels');
+const stops = [...document.querySelectorAll('[data-stop]')];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a, b, k) => a + (b - a) * k;
 const ease = k => k * k * (3 - 2 * k);
 const damp = (a, b, rate, dt) => still ? b : mix(a, b, 1 - Math.exp(-rate * dt));
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; // the same scatter on every visit
 
+/* distance fades into the page itself, whatever colour it has just there: the canvas is see-through */
+T.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+  float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
+  #ifdef OPAQUE
+    gl_FragColor *= 1. - fogFactor;
+  #else
+    gl_FragColor.a *= 1. - fogFactor;
+  #endif
+#endif`;
 const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
 renderer.debug.checkShaderErrors = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 1, 260), GAP = 64;
 const env = new T.PMREMGenerator(renderer); scene.environment = env.fromScene(new T.RoomEnvironment(), 0.04).texture; env.dispose();
 scene.fog = new T.Fog(0xffffff, 40, 90);
 
-/* ------------------------------------------------------------------ colour: one set of Color objects, swapped by theme */
+/* ------------------------------------------------------------------ colour: every set has its own palette, by theme; C holds the one in use */
+const OLD = { sunlit: '#ffffff', bounce: '#b9c2d4', shadow: '#1a2466', grid: 1, glow: 0, lamp: 0, shade: 0, soft: 5, depth: 1, sunX: 11, sunY: 30, sunZ: 15 };
 const themes = {
-  light: { page: '#eef0f3', block: '#fbfcfe', plate: '#c9cfdb', grey: '#aeb6c4', line: '#8f97a6', accent: '#1f2de6', amber: '#e08a00', sun: 1.75, sky: 0.62, env: 0.2 },
-  dark: { page: '#0f1114', block: '#dfe3ec', plate: '#262b34', grey: '#4d5563', line: '#58606e', accent: '#3d4dff', amber: '#ffab2e', sun: 1.6, sky: 0.4, env: 0.18 },
+  light: { ...OLD, page: '#eef0f3', block: '#fbfcfe', plate: '#c9cfdb', grey: '#aeb6c4', line: '#8f97a6', accent: '#1f2de6', path: '#1f2de6', amber: '#e08a00', sun: 1.75, sky: 0.62, env: 0.2, rim: 0.08 },
+  dark: { ...OLD, page: '#0f1114', block: '#dfe3ec', plate: '#262b34', grey: '#4d5563', line: '#58606e', accent: '#3d4dff', path: '#3d4dff', amber: '#ffab2e', sun: 1.6, sky: 0.4, env: 0.18, rim: 0.3 },
 };
-const C = Object.fromEntries(['page', 'block', 'plate', 'grey', 'line', 'accent', 'amber'].map(k => [k, new T.Color()]));
-const sun = new T.DirectionalLight(0xffffff, 1), sky = new T.HemisphereLight(0xffffff, 0xb9c2d4, 1);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.04; sun.shadow.radius = 5;
+/* the sets with the clean look: he sits on the page's own words and the world lies over the page. By day the floor is the page (grid 0) and keys only rise under the board;
+   by night the keys stay and light shines up between them (glow). page may name a colour of the stylesheet, so the page and the world cannot disagree */
+const DAY = { sunlit: '#fff6ea', bounce: '#cfd3ea', plate: '#d3d8e8', grey: '#dfe2ec', line: '#a9b1c8', block: '#ffffff', accent: '#2433f0', path: '#2433f0', amber: '#ff9a1f', sky: 0.7, env: 0.36, grid: 0, shade: 0.16, soft: 9, depth: 0.8, sunX: -13, sunY: 22, sunZ: 12 };
+const NIGHT = { sunlit: '#fff6ea', bounce: '#c8cbe0', plate: '#1a1d31', grey: '#2a2e4a', line: '#59628f', block: '#dfe4ff', accent: '#4a5bff', path: '#4a5bff', amber: '#ffab2b', sun: 0.9, sky: 0.3, env: 0.2, glow: 1, lamp: 90, sunX: -13, sunY: 22, sunZ: 12 };
+const LOOKS = {
+  light: { platform: DAY, migration: { ...DAY, page: '--work', bounce: '#5a68ff', plate: '#3b49f7', grey: '#3f4df8', line: '#93a0ff', accent: '#ffab2b', path: '#8d98ff', amber: '#ffab2b', shadow: '#060a5e', sun: 2, sky: 0.85, env: 0.38, shade: 0.34, rim: 0.16 } },
+  dark: { platform: NIGHT, migration: { ...NIGHT, page: '--work', plate: '#232b8f', grey: '#38429c', line: '#6d78e0', accent: '#ffab2b', path: '#6f7dff' } },
+};
+const clean = stops.map(el => el.dataset.stop in LOOKS.light);
+const HUES = ['page', 'block', 'plate', 'grey', 'line', 'accent', 'path', 'amber', 'sunlit', 'bounce', 'shadow'], LEVELS = ['sun', 'sky', 'env', 'rim', 'grid', 'glow', 'lamp', 'shade', 'soft', 'depth', 'sunX', 'sunY', 'sunZ'];
+const C = Object.fromEntries(HUES.map(k => [k, new T.Color()])), tone = {}; let palettes = [], used = null, making = -1; // making: the set being built, whose palette its parts keep
+const palette = j => palettes[j < 0 ? stops.length : j], use = j => { if (used === j) return; used = j; for (const k of HUES) C[k].copy(palette(j)[k]); };
+const between = (i, n, k) => { used = null; for (const h of HUES) C[h].copy(palette(i)[h]).lerp(palette(n)[h], k); for (const f of LEVELS) tone[f] = mix(palette(i)[f], palette(n)[f], k); };
+const sun = new T.DirectionalLight(0xffffff, 1), sky = new T.HemisphereLight(0xffffff, 0xb9c2d4, 1), lamp = new T.PointLight('#ffd2a0', 0, 16, 1.6), rim = { value: 0 }; // lamp: his own warm light, by night
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.04;
 Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 90 }); sun.shadow.camera.updateProjectionMatrix();
-scene.add(sun, sun.target, sky);
+scene.add(sun, sun.target, sky, lamp);
+const light = c => { // after between()
+  sun.color.copy(C.sunlit); sky.groundColor.copy(C.bounce); sun.intensity = tone.sun; sky.intensity = tone.sky; scene.environmentIntensity = tone.env; rim.value = tone.rim; sun.shadow.radius = tone.soft; sun.shadow.intensity = tone.depth;
+  sun.target.position.set(c.x, 0, c.z); sun.position.set(c.x + tone.sunX, tone.sunY, c.z + tone.sunZ);
+  const him = trip.grip.position; lamp.intensity = tone.lamp; lamp.position.set(him.x + 2.2, him.y + 5, him.z + 4.5);
+};
 
-const mats = {};
-const mat = key => mats[key] ??= new T.MeshStandardMaterial({ color: C[key], roughness: 0.5 });
-const painters = []; // run after a theme change
+const mats = [];
+const mat = key => { const j = making, old = mats.find(m => m.userData.j === j && m.userData.key === key); if (old) return old; const m = new T.MeshStandardMaterial({ color: C[key], roughness: clean[j] ? 0.38 : 0.5 }); m.userData = { j, key }; mats.push(m); return m; };
+const painters = { all: [], push(f) { this.all.push([making, f]); } }; // run after a theme change, each with the palette of its set
 function theme() {
-  const t = themes[html.dataset.theme === 'dark' ? 'dark' : 'light'];
-  for (const k in C) C[k].set(t[k]);
-  for (const k in mats) mats[k].color.copy(C[k]);
-  scene.fog.color.copy(C.page);
-  sun.intensity = t.sun; sky.intensity = t.sky; scene.environmentIntensity = t.env;
-  painters.forEach(f => f());
+  const mode = html.dataset.theme === 'dark' ? 'dark' : 'light', css = getComputedStyle(html);
+  palettes = [...stops.map(el => ({ ...themes[mode], ...LOOKS[mode][el.dataset.stop] })), themes[mode]].map(q => { const page = q.page.startsWith('--') ? css.getPropertyValue(q.page).trim() : q.page, out = { ...q, paper: page }; for (const k of HUES) out[k] = new T.Color(k === 'page' ? page : q[k]); return out; });
+  used = null; for (const m of mats) { use(m.userData.j); m.color.copy(C[m.userData.key]); }
+  for (const [j, f] of painters.all) { use(j); f(); }
 }
 
 /* ------------------------------------------------------------------ parts */
@@ -59,8 +85,8 @@ const box = (w, h, d, r = 0.08, taper = 1) => {
 /* a block with its own material, so it can light up: .on is the target, .glow follows it */
 const lit = [];
 const block = (parent, geo, x, y, z, from = 'block') => {
-  const m = put(parent, geo, new T.MeshStandardMaterial({ roughness: 0.45 }), x, y, z);
-  m.userData = { on: 0, glow: 0, from, y }; lit.push(m); return m;
+  const m = put(parent, geo, new T.MeshStandardMaterial({ roughness: clean[making] ? 0.36 : 0.45 }), x, y, z);
+  m.userData = { on: 0, glow: 0, from, y, j: making }; lit.push(m); return m;
 };
 const textures = [], uploads = new Set();
 const decal = (parent, w, d, y, draw, px = 256) => {
@@ -84,7 +110,7 @@ const wire = (parent, x0, x1, z = 0, y = 0.03) => put(parent, new T.BoxGeometry(
 /* an HTML label pinned to a point in a set: sharp at any size, in the page's own type */
 const labels = [];
 const label = (set, text, at, { show = () => true, key = false } = {}) => {
-  const el = document.createElement('span'); el.className = key ? 'tag tag--key' : 'tag'; el.textContent = text; labelBox.append(el);
+  const el = document.createElement('span'); el.className = key ? 'tag tag--key' : 'tag'; el.textContent = text; if (making >= 0) el.dataset.set = stops[making].dataset.stop; labelBox.append(el);
   const l = { el, set, at: typeof at === 'function' ? at : () => at, show }; labels.push(l); return l;
 };
 const V = (x, y, z) => new T.Vector3(x, y, z), tmp = V(0, 0, 0), dummy = new T.Object3D(), tint = new T.Color();
@@ -118,6 +144,7 @@ function toys(meshes, ground, bump) {
     ray.setFromCamera(cursor, camera); const { origin: a, direction: b } = ray.ray; a.sub(origin); const k = (face.dot(from) - face.dot(a)) / face.dot(b); out.copy(b).multiplyScalar(k).add(a); return out;
   };
   const hitting = (a, b) => {
+    if (b.m.position.y < -2) return; // the gate, while it is under the floor
     const dx = b.c.x - a.c.x, dz = b.c.z - a.c.z, d = Math.hypot(dx, dz) || 0.001, side = a.r + b.r - d, dy = b.c.y - a.c.y, up = (a.tall + b.tall) / 2 - Math.abs(dy); if (side <= 0 || up <= 0) return;
     const free = b.state === 'loose', nx = dx / d, nz = dz / d, kick = !a.lie && b.lie && Math.hypot(a.v.x, a.v.z) > 2; // a cube sweeps cards away, it does not climb them
     if (up < side && up < 0.3 && !kick) { // one on top of the other
@@ -196,9 +223,10 @@ function platform() {
   logo(db[2], 'postgres', 1.15, 0.56);
   wire(g, -7.65, -5.85); wire(g, -3.95, -2.35); wire(g, 4.95, 6.45);
   const above = (m, y) => () => tmp.copy(m.position).setY(m.position.y + y);
-  label(s, 'Next.js', above(next, 1.7)); label(s, 'API Gateway', () => tall ? tmp.set(-6, 0, 1.9) : above(gate, 1.7)()); label(s, 'PostgreSQL', () => tall ? above(db[2], 1.62)() : tmp.set(9.65, 0.75, 0.9));
+  label(s, 'Next.js', above(next, 1.7), { show: () => hovered === next }); label(s, 'API Gateway', () => tall ? tmp.set(-6, 0, 1.9) : above(gate, 1.7)(), { show: () => hovered === gate }); label(s, 'PostgreSQL', () => tall ? above(db[2], 1.62)() : tmp.set(9.65, 0.75, 0.9), { show: () => db.includes(hovered) });
   s.seat = () => { const m = tall ? gate : db[2], o = m.userData.body; return o.state === 'home' ? { x: m.position.x, y: m.position.y + o.h, z: m.position.z, r: o.r, sit: 1 } : null; }; // where Shain sits, while it stands there
-  s.act = { node: () => s.seat(), goal: () => 0, ready: () => !!s.seat(), board: 'park', says: innerWidth < 1024 ? ['Scroll', 'with me'] : ['Scroll, I\u2019ll', 'show you around'] };
+  s.words = { el: document.querySelector('#hero-h'), along: 0.905, down: 0.3, size: 1.12, turn: -0.15 };
+  s.act = { node: () => s.words.tall ? trip.perch(0) : s.seat(), goal: () => 0, ready: () => !!s.words.tall || !!s.seat(), cloud: [2.75, -0.45], board: 'park', says: innerWidth < 1024 ? ['Scroll', 'with me'] : ['Scroll, I\u2019ll', 'show you around'] };
   /* loose blocks in the free corners, one small stack among them; u is to the right on the screen, v towards the reader. A small screen has no room for them */
   const extra = innerWidth < 1024 ? [] : [[-13, 1, 1.05, 'accent'], [-11.4, -1.4, 0.6], [-10.4, 0.3, 0.75, 'grey'], [-14.6, 3.2, 0.55], [-8.6, -2.6, 0.5, 'accent'], [9.6, 2.6, 0.95], [10.6, 2.6, 0.95, 'grey'], [10.1, 2.6, 0.95, 'accent', 0.95], [12.8, 1, 0.6], [12.2, -1.2, 0.8, 'accent'], [7.4, 1.6, 0.5, 'grey'], [14.4, 2.4, 0.5]]
     .map(([u, v, size, from, y = 0]) => { const m = block(g, box(size, size, size, 0.1 * size + 0.03), 0.91 * u - 0.41 * v, y, 0.41 * u + 0.91 * v, from); m.rotation.y = 0; return m; });
@@ -250,7 +278,7 @@ function migration() {
   const s = newSet(), g = s.group, N = 40, mouse = matchMedia('(hover: hover) and (pointer: fine)').matches, side = V(1, 0, 0), foot = V(0, 0, 0);
   put(g, box(10.8, 4.9, 0.18, 0.08), mat('plate'), 7.6, 0, -0.75);
   const gate = [-1.5, 1.5].map(z => block(g, box(0.5, 3.5, 0.5, 0.1), -1, 0, z));
-  put(g, box(0.7, 0.6, 3.7, 0.12), mat('accent'), -1, 3.5, 0);
+  const lintel = put(g, box(0.7, 0.6, 3.7, 0.12), mat('accent'), -1, 3.5, 0); let sunk = 0; const shore = { a: -99, b: 0 }; // sunk: the gate goes down once every table is through; shore: the floor under the edge of the text, x = a + b z
   const ok = block(g, box(1.5, 0.7, 1.5, 0.14, 0.86), 1.1, 0, 3.1); ok.userData.on = 1;
   decal(ok, 0.8, 0.8, 0.7, (c, w) => { c.strokeStyle = '#fff'; c.lineWidth = w * 0.13; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(w * 0.2, w * 0.54); c.lineTo(w * 0.42, w * 0.74); c.lineTo(w * 0.82, w * 0.28); c.stroke(); });
   const seat = i => V(3.2 + (i % 8) * 1.26, 0.67 + Math.floor(i / 8) * 0.9, -0.5), pose = turn => { dummy.rotation.set(-Math.PI / 2, 0, turn); return dummy.quaternion.clone(); };
@@ -271,6 +299,7 @@ function migration() {
   const set = (o, at, turn, state) => { o.state = state; o.c.copy(at); o.home.copy(at); o.m.quaternion.copy(turn); o.v.set(0, 0, 0); o.tall = state === 'slot' ? o.h : o.lie ? o.d : o.h; o.was = true; };
   /* what the wall does to things: a thrown card takes the nearest free place, the cube knocks cards off */
   const bump = (o, z0) => {
+    { const x = shore.a + shore.b * o.c.z + o.r; if (o.c.x < x && o.state === 'loose') { o.c.x = x; o.v.x = Math.max(1.2, -0.4 * o.v.x); } } // nothing comes to rest on the words
     if (o.c.z < -6.5 || o.c.z > 8) { o.c.z = clamp(o.c.z, -6.5, 8); o.v.z *= -0.4; }
     if (Math.abs(o.c.x - 7.6) > 5.6 || o.c.y - o.tall / 2 > 4.9) return;
     const front = z0 > -0.75, edge = front ? (o.lie ? -0.45 : 0.02) : (o.lie ? -1.05 : -1.3), speed = Math.abs(o.v.z);
@@ -301,9 +330,10 @@ function migration() {
     set(ball, V(8, 0.45, 4.6), upright, 'home'); approved = p > 0.74;
     for (const o of cards) { o.want = still || p > o.after; if (o.want) set(o, seat(o.slot), upright, 'slot'); if (still) Object.assign(o.m.userData, { from: 'block', on: +(PICTURES[0][4 - Math.floor(o.slot / 8)][o.slot % 8] === 'X') }); } play.move(0.001);
   };
-  /* he crashes, gets up, walks through the gate, climbs on it and watches from there */
+  /* he crashes, gets up, walks through the gate and jumps onto the 40 of the text to watch. Where the words leave no room for him he climbs the gate instead */
+  s.words = { el: stops[1].querySelector('.big b'), along: 0.74, down: 0.27, turn: 0.15 };
   const got = V(0, 0, 0), beam = { x: -1, z: 1.84 };
-  s.act = { got, board: 'run', goal: () => 5, first: () => 0, node: id => [{ x: got.x, y: 0, z: got.z }, { x: -3, y: 0, z: 0 }, { x: 0.6, y: 0, z: 0.2 }, { x: -0.7, y: 0, z: 2.9 }, { x: -1, y: 4.1, z: 0.9, edge: beam }, { x: -1, y: 4.1, z: 1.68, sit: 1 }][id], next: (cur, g) => cur === 0 && got.x > -1.6 ? got.z > 2.5 ? 3 : 2 : cur + Math.sign(g - cur) };
+  s.act = { got, board: 'run', goal: () => 5, first: () => 0, node: id => [{ x: got.x, y: 0, z: got.z }, { x: -3, y: 0, z: 0 }, { x: 0.6, y: 0, z: 0.2 }, { x: -0.7, y: 0, z: 2.9 }, { x: -1, y: 4.1, z: 0.9, edge: beam }, s.words.tall ? trip.perch(1) : { x: -1, y: 4.1, z: 1.68, sit: 1 }][id], next: (cur, g) => cur === 3 && s.words.tall ? 5 : cur === 0 && got.x > -1.6 ? got.z > 2.5 ? 3 : 2 : cur + Math.sign(g - cur) };
   s.arrive = x => { if (!s.hit && x > -10.3) crash(); else if (s.hit && x < -12.5) stack(false); };
   ok.userData.click = () => { if (still) return; if (!s.hit) crash(); run ??= 0; press = 1; [...cards].sort((a, b) => a.slot - b.slot).forEach((o, i) => up(o, 0.2 + i * 0.03)); };
   /* a click or a tap: a card on the floor flies to the wall, a card on the wall drops, the cube flies at the wall */
@@ -319,7 +349,7 @@ function migration() {
     const eye = camera.position, ex = eye.x - g.position.x, ax = to.x + o.v.x * 0.1, ay = to.y + o.v.y * 0.1, az = to.z + o.v.z * 0.1, k = (-0.5 - eye.z) / (az - eye.z), x = ex + (ax - ex) * k, y = eye.y + (ay - eye.y) * k;
     if (x > 1 && x < 14.2 && y > 0.2) fling(o, clamp(x, 2.8, 12.4), clamp(y, 0.5, 4.5), clamp(9 / speed, 0.2, 0.45));
   }; s.picks = still ? [] : [ok, cube, ...tables];
-  label(s, mouse && !still ? 'Legacy tables: grab one and throw it' : 'Legacy tables', V(-6.6, 3.4, 0), { show: p => p < 0.55 && s.hit && run === null }); label(s, 'LangGraph pipeline', V(1.1, 3.1, 0));
+  label(s, mouse && !still ? 'Legacy tables: grab one and throw it' : 'Legacy tables', V(-6.6, 3.4, 0), { show: p => p < 0.55 && s.hit && run === null }); label(s, 'LangGraph pipeline', V(1.1, 3.1, 0), { show: p => sunk < 0.1 && !(tall && p > 0.6) });
   label(s, 'Approve the mapping', V(1.1, 1.6, 3.1), { key: true }); const total = label(s, '40-table schema', V(7.6, 5.6, -0.6), { show: p => p > 0.3 || run !== null });
   if (!still) label(s, mouse ? 'Throw me at the wall' : 'Tap me', () => tmp.copy(ball.c).setY(ball.c.y + 1.1), { key: true, show: p => (p > 0.8 || run !== null) && count > 11 && ball.state === 'home' });
   s.view = q => { const p = Math.max(q, run === null ? 0 : ease(run)); return { x: mix(-4.8, 3.9, ease(p)), y: mix(2, 2.4, p), z: 0, az: mix(-30, -12, p), el: mix(26, 17, p), w: mix(14.6, 18.4, ease(p)), h: 8.6 }; };
@@ -342,6 +372,9 @@ function migration() {
       o.m.quaternion.setFromAxisAngle(side, k < 1 ? angle : 0); o.m.position.copy(o.c).sub(foot.set(0, o.h / 2, 0).applyQuaternion(o.m.quaternion)); o.m.position.z += Math.sin(angle) * 0.35;
     }
     gate.forEach(m => { m.userData.on = +(s.step === 1 || through); });
+    const down = full > 0.5 && s.words.tall; sunk = damp(sunk, +down, down ? 2.5 : 9, dt); for (const m of [...gate, lintel]) m.position.y = (m === lintel ? 3.5 : 0) - 4.4 * sunk;
+    if (tall || flat) return; const on = y => { ray.setFromCamera(point.set((W >= 1600 ? 0.41 : 0.45) * 2 - 1, y), camera); const { origin: o, direction: d } = ray.ray; return { x: o.x - o.y / d.y * d.x - g.position.x, z: o.z - o.y / d.y * d.z }; }, A = on(-0.9), B = on(-0.2); shore.b = (B.x - A.x) / (B.z - A.z); shore.a = A.x - shore.b * A.z;
+    if (near === 1 && s.hit) for (const o of cards) if (o.state === 'home' && o.c.x < shore.a + shore.b * o.c.z) { play.wake(o); o.v.set(3 + rnd() * 2.5, 3.5, 0); o.spin.set(0, 0, -6); }
   };
   return s;
 }
@@ -526,7 +559,7 @@ const SIZE = 0.74;
 function figure(parent) {
   const me = new T.Group(), rig = new T.Group(), bone = {}, skins = {}, night = { hair: '#2a2529', navy: '#34407c', denim: '#66718c', tee: '#24262e', board_dark: '#59627a', dark: '#2c2e37' }, deck = new T.Group(), rest = {}, Q = () => dummy.quaternion.clone().identity(), qa = Q(), qb = Q(), qc = Q(), S = V(0, 0, 0), E = V(0, 0, 0), D = V(0, 0, 0), P = V(0, 0, 0); let lids = null, hipY = 0, grown = 0; parent.add(me, deck); me.add(rig); // the board is not part of him: he gets off it in every set
   new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).load(new URL('shain.glb', import.meta.url).href, ({ scene: model }) => {
-    model.traverse(o => { if (o.isBone) bone[o.name] = o; if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const m = o.isSkinnedMesh ? o.material : o.material = o.material.clone(); skins[m.name + (o.isSkinnedMesh ? '' : '_board')] = m; m.userData.day = m.color.clone(); if (m.name !== 'eye' && m.name !== 'shine') m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(.6, .72, 1.) * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.) * .3;\n#include <opaque_fragment>'); }; if (o.morphTargetInfluences) lids = o.morphTargetInfluences; });
+    model.traverse(o => { if (o.isBone) bone[o.name] = o; if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const m = o.isSkinnedMesh ? o.material : o.material = o.material.clone(); skins[m.name + (o.isSkinnedMesh ? '' : '_board')] = m; m.userData.day = m.color.clone(); if (m.name !== 'eye' && m.name !== 'shine') m.onBeforeCompile = sh => { sh.uniforms.rim = rim; sh.fragmentShader = 'uniform float rim;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(.6, .72, 1.) * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 4.) * rim;\n#include <opaque_fragment>'); }; if (o.morphTargetInfluences) lids = o.morphTargetInfluences; });
     const parts = new Set(); model.traverse(o => { if (o.isBone) { const v = rest[o.name] = o.position.clone(); for (let p = o.parent; p.isBone; p = p.parent) v.add(p.position); } if (o.isMesh && !o.isSkinnedMesh) { while (o.parent !== model) o = o.parent; parts.add(o); } }); for (const o of parts) deck.add(o);
     bone.head.scale.setScalar(1.14); skins.blue_board.emissive.set('#5b9dff'); hipY = bone.hips.position.y; for (const k of 'LR') { bone['legU' + k].rotation.order = 'ZYX'; bone['foot' + k].rotation.order = 'XZY'; }
     const dress = () => { const dark = html.dataset.theme === 'dark'; for (const k in skins) { const n = night[k === 'dark_board' ? 'board_dark' : k]; if (n) dark ? skins[k].color.set(n) : skins[k].color.copy(skins[k].userData.day); } }; painters.push(dress); dress(); rig.add(model); dirty = true;
@@ -651,9 +684,8 @@ function enterKey() {
   return s;
 }
 
-const stops = [...document.querySelectorAll('[data-stop]')];
 const build = { platform, migration, layers, city, stairs, keyboard, enterKey };
-const sets = stops.map(el => build[el.dataset.stop]());
+const sets = stops.map((el, j) => { making = j; return build[el.dataset.stop](); }); making = -1;
 sets.forEach((s, i) => { s.group.position.x = i * GAP; });
 /* the name of the next stop, lying on the floor: grey letters that turn blue as the rider passes. One pair of textures serves every flight */
 const names = stops.map(e => document.querySelector(`.nav__links [href="#${e.id}"]`)?.textContent || 'Contact');
@@ -663,13 +695,13 @@ const sign = (() => {
     c.font = `600 ${ch * 0.8}px "IBM Plex Sans", sans-serif`; c.letterSpacing = `${-ch * 0.03}px`; const wide = c.measureText(text).width; if (wide > cw * 0.96) c.font = `600 ${ch * 0.8 * cw * 0.96 / wide}px "IBM Plex Sans", sans-serif`;
     c.fillStyle = '#' + C[colour].getHexString(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch * 0.54);
   }, innerWidth < 1024 ? 1024 : 2048);
-  const base = make('line'), fill = make('accent'); painters.push(() => { base.userData.redraw(); fill.userData.redraw(); });
-  return (i, x, alpha) => {
+  const base = make('line'), fill = make('accent'); painters.push(() => { text = ''; });
+  return Object.assign((i, x, alpha) => {
     base.visible = alpha > 0.01; fill.visible = false; if (!base.visible) return;
-    if (names[i + 1] !== text) { text = names[i + 1]; base.userData.redraw(); fill.userData.redraw(); }
+    if (names[i + 1] !== text) { text = names[i + 1]; use(i); base.userData.redraw(); use(i + 1); fill.userData.redraw(); }
     const mid = (i + 0.5) * GAP, f = clamp((x - mid + w / 2) / w); base.position.set(mid, 0.012, -d * 0.72); base.material.opacity = alpha * 0.55;
     fill.visible = f > 0.002; fill.scale.x = f || 1; fill.material.map.repeat.x = f || 1; fill.position.set(mid - w / 2 + w * f / 2, 0.016, -d * 0.72); fill.material.opacity = alpha;
-  };
+  }, { flat: [base, fill] });
 })();
 /* the glider that takes him from the last step to the stack: a sail with a frame under it. Its origin is the bar he holds, its nose points to +z */
 function glider(parent) {
@@ -816,13 +848,13 @@ const trip = (() => {
   const TOP = 3.12, REACH = 2.3, PACE = 3.5; let round = 0, big = 1; // TOP: his height; REACH: from his soles to his hands when he hangs, before scaling
   const look = (x, z) => wrap(Math.atan2(camera.position.x - x, camera.position.z - z) - round) * 0.7 + round;
   const place = id => {
-    const n = sets[mine].act.node(id); if (!n) return null; const s = (n.size || big) * SIZE, x0 = mine * GAP, x = n.x + x0, yaw = n.face ?? look(x, n.z), o = { x, y: n.y, z: n.z, yaw, s, sit: +!!n.sit, hang: n.hang, hop: n.hop, go: n.go || 0, way: n.way || 0, cheer: n.cheer || 0 }, out = n.r ? n.r - 0.2 * s : 0;
+    const n = sets[mine].act.node(id); if (!n) return null; const s = (n.size || big) * SIZE, x0 = mine * GAP, x = n.x + x0, yaw = n.face ?? look(x, n.z), o = { x, y: n.y, z: n.z, yaw, s, sit: +!!n.sit, words: +!!n.words, hang: n.hang, hop: n.hop, go: n.go || 0, way: n.way || 0, cheer: n.cheer || 0 }, out = n.r ? n.r - 0.2 * s : 0;
     if (n.sit) { o.x += Math.sin(yaw) * out; o.z += Math.cos(yaw) * out; o.y -= 0.85 * s; } if (n.hang) { o.ledge = { x, y: n.y, z: n.z, yaw }; o.x -= Math.sin(yaw) * 0.36 * s; o.z -= Math.cos(yaw) * 0.36 * s; o.y -= REACH * s; }
     if (n.edge) { const e = { x: n.edge.x + x0, y: n.y, z: n.edge.z }; e.yaw = Math.atan2(x - e.x, n.z - e.z); o.edge = e; } return o;
   };
   const ahead = a => { const Q = place(to); if (Q && a.brisk && Math.abs(to - cur) > 1) Q.edge = null; return Q; }; // more than one place on: he leaps there
   const grab = (e, s, k) => { if (k <= 0) return; ACT.hands = Math.min(1, k); const c = Math.cos(e.yaw) * 0.36 * s, d = -Math.sin(e.yaw) * 0.36 * s, ix = Math.sin(e.yaw) * 0.07 * s, iz = Math.cos(e.yaw) * 0.07 * s; ACT.L.set(e.x + c + ix, e.y + 0.05 * s, e.z + d + iz); ACT.R.set(e.x - c + ix, e.y + 0.05 * s, e.z - d + iz); };
-  const stay = A => { for (const f of ['x', 'y', 'z', 'yaw', 's', 'sit', 'go', 'way', 'cheer']) ACT[f] = A[f]; ACT.walk = ACT.tuck = ACT.air = ACT.hands = ACT.flip = 0; if (A.ledge) grab(A.ledge, A.s, 1); };
+  const stay = A => { for (const f of ['x', 'y', 'z', 'yaw', 's', 'sit', 'words', 'go', 'way', 'cheer']) ACT[f] = A[f]; ACT.walk = ACT.tuck = ACT.air = ACT.hands = ACT.flip = 0; if (A.ledge) grab(A.ledge, A.s, 1); };
   const walk = (A, B, k, yaw) => { const d = Math.hypot(B.x - A.x, B.z - A.z); ACT.x = mix(A.x, B.x, k); ACT.y = mix(A.y, B.y, k); ACT.z = mix(A.z, B.z, k); ACT.walk = Math.min(1, Math.min(k, 1 - k) * d * 4); ACT.step = k * d / (1.44 * ACT.s) * Math.PI * 2; if (yaw !== undefined) ACT.yaw = yaw; };
   /* one way between two places at k, 0 to 1; returns how long it takes. He walks on the level, pulls himself up where there is a ledge, jumps everything else */
   const move = (A, B, k) => {
@@ -840,8 +872,8 @@ const trip = (() => {
     }
     if (!A.hang && !A.sit && !B.hang && !B.sit && !B.hop && Math.abs(B.y - A.y) < 0.3 && flat > 0.5) { walk(A, B, k, turnTo(turnTo(A.yaw, course, ease(clamp(k * flat * 1.6))), B.yaw, ease(clamp(1 - (1 - k) * flat * 1.2)))); return flat / PACE; }
     const far = Math.hypot(flat, B.y - A.y), j = Math.sin(Math.PI * k); ACT.x = mix(A.x, B.x, k); ACT.z = mix(A.z, B.z, k); ACT.y = mix(A.y, B.y, k) + 4 * k * (1 - k) * (0.3 + 0.13 * Math.min(far, 8)); ACT.yaw = turnTo(turnTo(A.yaw, course, ease(clamp(k * 3))), B.yaw, ease(clamp(k * 2.2 - 1.1)));
-    ACT.sit = Math.max(A.sit * (1 - ease(clamp(k * 2.5))), B.sit * ease(clamp(k * 2 - 1))); ACT.air = j * 0.7 * (1 - ACT.sit); ACT.tuck = j * 0.6; ACT.flip = A.y - B.y > 2.4 ? ease(k) : 0; if (A.ledge && k < 0.3) grab(A.ledge, s, 1 - k / 0.3); if (B.ledge) grab(B.ledge, s, (k - 0.6) / 0.35);
-    return 0.36 + 0.05 * Math.min(far, 10);
+    ACT.sit = Math.max(A.sit * (1 - ease(clamp(k * 2.5))), B.sit * ease(clamp(k * 2 - 1))); ACT.air = j * 0.7 * (1 - ACT.sit); ACT.tuck = j * 0.6; ACT.words = 0; ACT.flip = A.y - B.y > 2.4 || (B.words && far > 4) ? ease(k) : 0; if (A.ledge && k < 0.3) grab(A.ledge, s, 1 - k / 0.3); if (B.ledge) grab(B.ledge, s, (k - 0.6) / 0.35);
+    return 0.36 + 0.05 * Math.min(far, 10) + (B.words && far > 4 ? 0.15 : 0);
   };
   /* ---- the skateboard. ride: under him, or on its way there; park: it waits; back: on his back; run: rolls away without him; sky: a key throws it up; truck: into the cargo box */
   let mode = 'ride', since = 9; const from = { at: V(0, 0, 0), q: dummy.quaternion.clone(), s: SIZE }, goal = { at: V(0, 0, 0), q: dummy.quaternion.clone(), s: SIZE }, UP = V(0, 1, 0), SIDE = V(0, 0, 1);
@@ -870,7 +902,15 @@ const trip = (() => {
     if (state === 'wait') { wing.position.lerp(v3.copy(bar).setY(bar.y + 0.55 + Math.sin(t * 1.6) * 0.12), 1 - Math.exp(-3.2 * dt)); } else if (off === 0) wing.position.copy(bar); else wing.position.lerp(bar, 1 - Math.exp(-12 * dt));
     wing.scale.setScalar(s); wing.rotation.set(Math.sin(t * 1.1) * 0.05 - (state === 'fly' ? 0.12 : 0), ON.yaw, Math.sin(t * 0.8) * 0.1 + (state === 'fly' ? 0.1 * dir : 0), 'YXZ');
   };
-  return { at, grip, where: m => you.here && !still && Math.round(me.position.x / GAP) === m && !doll?.down ? me.position.x - m * GAP : null, get way() { return way; }, get size() { return me.scale.x; }, talks: out => you.here && off === 1 && to === null && ACT.sit > 0.95 && !doll?.on && jump > 0.8 && sets[mine].act.says && bone.head.getWorldPosition(out) && sets[mine].act.says, leap() { if (!doll?.on) { jump = 0; trick = HOP; } },
+  /* a seat on the words of the page: `words` of a set is an element, where along and down it he sits, and how tall he is there on the screen (measure() finds that out). Near enough to the camera that he is his own size */
+  const perch = j => {
+    const q = sets[j].words; if (!q?.tall) return null; const b = q.el.getBoundingClientRect(), x = b.left + b.width * q.along, s = (q.size || 1) * SIZE;
+    if (q.x === undefined || still || Math.abs(x - q.x) > W / 3) q.x = x; else q.x = damp(q.x, x, 9, pace); // the word under him changes length: he slides along
+    ray.setFromCamera(point.set(q.x / W * 2 - 1, 1 - (b.top + b.height * q.down) / H * 2), camera); camera.getWorldDirection(v3); const o = ray.ray.at(TOP * s * H / (2 * Math.tan(camera.fov * Math.PI / 360) * q.tall) / v3.dot(ray.ray.direction), v3);
+    return { x: o.x - j * GAP, y: o.y, z: o.z, sit: 1, size: q.size || 1, face: Math.atan2(camera.position.x - o.x, camera.position.z - o.z) + (q.turn || 0), words: 1 };
+  };
+  const page = put(scene, new T.PlaneGeometry(9, 9), new T.ShadowMaterial({ depthWrite: false, opacity: 0 })); page.castShadow = false; page.visible = false; let pace = 0.016; // his shadow on the words
+  return { at, grip, perch, get words() { return off === 1 && !!ACT.words; }, where: m => you.here && !still && Math.round(me.position.x / GAP) === m && !doll?.down ? me.position.x - m * GAP : null, get way() { return way; }, get size() { return me.scale.x; }, talks: out => you.here && off === 1 && to === null && ACT.sit > 0.95 && !doll?.on && jump > 0.8 && sets[mine].act.says && bone.head.getWorldPosition(out) && sets[mine].act.says, leap() { if (!doll?.on) { jump = 0; trick = HOP; } },
     crash() { // into the tables: he flies, the board goes on without him
       const w = kinds.indexOf('migration'); if (still || !you.here || doll?.on || off === null || Math.abs(scrollY - pos) > H * 1.6) { this.leap(); return; }
       mine = w; off = 1; cur = 0; to = null; jump = 9; limp().fall(sets[w], v3.set(8.5, 6.5, 1.6), undefined, false);
@@ -884,7 +924,7 @@ const trip = (() => {
     },
     frame(i, n, p, k, c, t, dt) {
       /* the road */
-      const e = ease(k), A = spot(i, k ? 1 : p), B = k > 0 ? spot(n, 0) : A, q = {}, glide = off > 0 && off < 1 && k === 0 ? flying : k > 0 ? kinds[i] === 'stairs' : kinds[i] === 'stairs' ? p > 0.5 : kinds[i] === 'keyboard' && p < 0.5; for (const f in A) q[f] = mix(A[f], B[f], e);
+      pace = dt;      const e = ease(k), A = spot(i, k ? 1 : p), B = k > 0 ? spot(n, 0) : A, q = {}, glide = off > 0 && off < 1 && k === 0 ? flying : k > 0 ? kinds[i] === 'stairs' : kinds[i] === 'stairs' ? p > 0.5 : kinds[i] === 'keyboard' && p < 0.5; for (const f in A) q[f] = mix(A[f], B[f], e);
       if (k > 0) { q.size *= 1 + 0.3 * Math.sin(Math.PI * e); if (glide) q.y -= Math.sin(Math.PI * e) * 1.6; else { q.z = mix(A.z * (1 - ease(clamp(e * 4))), B.z, ease(clamp((e - 0.7) / 0.16))); q.y = A.y * (1 - ease(clamp(e * 6))) + B.y * ease(clamp((e - 0.8) / 0.2)); } }
       at.set(q.x, q.y, q.z); if (fresh || at.distanceTo(was) > 40) { was.copy(at); v.set(0, 0, 0); since = 9; } flow.subVectors(at, was);
       v.lerp(tmp.subVectors(at, was).divideScalar(Math.max(dt, 0.001)), 1 - Math.exp(-10 * dt)); was.copy(at); if (still) v.set(0, 0, 0);
@@ -925,9 +965,10 @@ const trip = (() => {
       if (o > 0.5) you.hold(ACT.L, ACT.R, ACT.hands * (leaving ? clamp(off * 5 - 4) : o * 2 - 1)); else if (glide) you.hold(ON.L, ON.R, 1 - o * 2);
       if (!still && you.here && !doll?.on) { const s = here(), hit = s.strike?.(grip.position.x - s.group.position.x, grip.position.y, grip.position.z); if (hit) { limp().fall(s, hit.v.multiplyScalar(0.75).add(v3.set(0, 3, 0)), hit.y, off < 0.5 && !glide); jump = 9; } }
       if (doll?.on) doll.frame(dt, t, k > 0.03 && j < 0);
+      { const there = off === 1 && to === null && ACT.words && !doll?.on; page.material.opacity = still ? 0.26 * there : damp(page.material.opacity, there ? 0.26 : 0, there ? 8 : 20, dt); page.visible = page.material.opacity > 0.01; if (page.visible && there) { page.material.color.copy(C.shadow); page.quaternion.copy(camera.quaternion); page.position.copy(me.position).addScaledVector(camera.getWorldDirection(v3), 0.55); } const up = me.position.y + 1; keys.hole.value.set(me.position.x - up * tone.sunX / tone.sunY, me.position.z - up * tone.sunZ / tone.sunY, page.material.opacity / 0.26); }
       board(off > 0 && want ? a.board : glide ? 'back' : 'ride', dt); const top = a?.wing?.(cur); soar(glide && off < 1 ? 'fly' : want && top && P0 > 0.9 ? 'wait' : 'gone', t, dt);
       /* what he stands on, and what he runs into */
-      sets.forEach((u, m) => { const x = me.position.x - m * GAP, near = u.group.visible && Math.abs(at.x - m * GAP) < 14, low = down(); u.foot = low ? (u.group.visible && doll.hips.y > 0.9 ? { x: doll.hips.x - m * GAP, z: doll.hips.z } : null) : near && !doll?.on && (off === 1 ? m === mine && ACT.air < 0.25 && !ACT.hands : at.y > 0.9 && !glide) ? { x, z: me.position.z } : null; if (u.group.visible && at.y < 0.9 && off < 0.3 && !still && !low && !glide) u.nudge?.(at.x - m * GAP, at.z, v.x, v.z); });
+      sets.forEach((u, m) => { const x = me.position.x - m * GAP, near = u.group.visible && Math.abs(at.x - m * GAP) < 14, low = down(); u.foot = low ? (u.group.visible && doll.hips.y > 0.9 ? { x: doll.hips.x - m * GAP, z: doll.hips.z } : null) : near && !doll?.on && (off === 1 ? m === mine && ACT.air < 0.25 && !ACT.hands && !ACT.words : at.y > 0.9 && !glide) ? { x, z: me.position.z } : null; if (u.group.visible && at.y < 0.9 && off < 0.3 && !still && !low && !glide) u.nudge?.(at.x - m * GAP, at.z, v.x, v.z); });
       grip.scale.setScalar(me.scale.x); if (down()) { grip.quaternion.copy(doll.turn.chest); grip.position.copy(doll.hips).add(v3.set(0, -0.95 * me.scale.x, 0).applyQuaternion(grip.quaternion)); } else { grip.quaternion.identity(); grip.position.copy(me.position); if (you.here) { bone.hips.getWorldPosition(v3); v3.y -= 0.9 * me.scale.x; grip.position.copy(v3); } } grip.updateMatrixWorld(); fresh = fresh && !you.here;
     } };
 })();
@@ -963,7 +1004,7 @@ const cloud = (() => {
     frame(dt, t) {
       let talks = trip.talks(head); if (talks && talks !== lines) { if (!still && (shown || words.material.opacity > 0.02)) talks = null; else { lines = talks; words.userData.redraw(); fresh = true; wait = 0.2; } } side.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1); back.setFromMatrixColumn(camera.matrixWorld, 2);
       if (!talks) { if (shown) burst(3, 3); wait = Math.max(wait, 0.35); } else if ((wait -= dt) <= 0 || still) shown = 1;
-      if (talks) { size = clamp(trip.size / 0.83, 0.9, 1.2); goal.copy(head).addScaledVector(side, (small ? -1.35 : 2.55) * size).addScaledVector(up, (small ? 1.75 : 1.15) * size + Math.sin(t * 1.3) * 0.07); }
+      if (talks) { size = clamp(trip.size / 0.83, 0.9, 1.2); const [cx, cy] = (sets[Math.round(head.x / GAP)]?.words?.tall && sets[Math.round(head.x / GAP)].act.cloud) || (small ? [-1.35, 1.75] : [2.55, 1.15]); goal.copy(head).addScaledVector(side, cx * size).addScaledVector(up, cy * size + Math.sin(t * 1.3) * 0.07); }
       if (fresh && talks) { at.copy(goal); for (const b of balls) b.c.copy(head); fresh = false; } if (fresh) return;
       if (held) reach(goal).add(off); const n = Math.min(6, Math.ceil(dt / 0.017)), h = dt / n; let loose = 0;
       for (let q = 0; q < n; q++) { // the cloud hangs on a slow spring, its balls on quick ones: it lags, wobbles and settles
@@ -971,7 +1012,7 @@ const cloud = (() => {
         for (const b of balls) { tmp.copy(at).addScaledVector(side, b.x * size).addScaledVector(up, (b.y + Math.sin(t * 1.7 + b.k) * 0.03) * size).addScaledVector(back, b.z * size).sub(b.c); if (still) b.c.add(tmp); else { if (shown) b.v.addScaledVector(tmp, b.k * h); b.v.multiplyScalar(1 - (shown ? 7.5 : 2.5) * h); b.c.addScaledVector(b.v, h); } }
       }
       let most = 0; balls.forEach((b, i) => { b.s = still ? shown : damp(b.s || 0, shown, shown ? 7 : 5, dt); most = Math.max(most, b.s); const fast = Math.min(b.v.length() * 0.02, 0.25), d = Math.max(b.r * 2 * size * b.s, 0.0001); if (i < 9) loose = Math.max(loose, tmp.copy(at).addScaledVector(side, b.x * size).addScaledVector(up, b.y * size).sub(b.c).length()); place(m, i, b.c.x, b.c.y, b.c.z, { sx: d * (1 + fast), sy: d * (1 - fast * 0.5), sz: d }); }); m.instanceMatrix.needsUpdate = true;
-      m.visible = most > 0.02; front.visible = m.visible; front.position.copy(shown ? balls[0].c : at); balls.forEach((b, i) => { tmp.subVectors(b.c, front.position).divideScalar(size); const o = seen.ball.value; o[i * 4] = tmp.dot(side); o[i * 4 + 1] = tmp.dot(up); o[i * 4 + 2] = tmp.dot(back); o[i * 4 + 3] = b.r * b.s; }); front.quaternion.copy(camera.quaternion); front.scale.setScalar(size); words.material.opacity = still ? shown : damp(words.material.opacity, shown && loose < 0.55 ? 1 : 0, shown ? 9 : 30, dt);
+      m.visible = most > 0.02; m.castShadow = !trip.words; front.visible = m.visible; front.position.copy(shown ? balls[0].c : at); balls.forEach((b, i) => { tmp.subVectors(b.c, front.position).divideScalar(size); const o = seen.ball.value; o[i * 4] = tmp.dot(side); o[i * 4 + 1] = tmp.dot(up); o[i * 4 + 2] = tmp.dot(back); o[i * 4 + 3] = b.r * b.s; }); front.quaternion.copy(camera.quaternion); front.scale.setScalar(size); words.material.opacity = still ? shown : damp(words.material.opacity, shown && loose < 0.55 ? 1 : 0, shown ? 9 : 30, dt);
       hit.position.copy(at); hit.quaternion.copy(camera.quaternion); hit.scale.setScalar(size); hit.updateMatrixWorld();
       if (shown && !still && !held) { const u = sets[Math.round(at.x / GAP)], o = u?.strike?.(at.x - u.group.position.x, at.y - 1, at.z); if (o) burst(o.v.dot(side), o.v.dot(up)); }
     },
@@ -981,7 +1022,7 @@ const cloud = (() => {
 /* the floor: keycaps that follow the camera in whole steps, so it never seems to move. They lie level round a set and along the path, stand up in steps behind it,
    sink under the mouse, light up as the rider passes, and wave() sends a ring through them */
 const keys = (() => {
-  const step = 2.1, nx = innerWidth < 1024 ? 44 : 58, nz = 46, sky = { value: 2 }, high = { value: 1 }, mouse = V(0, 0, 0), waves = [], base = new T.Color(), city = stops.findIndex(e => e.dataset.stop === 'city'); let now = 0;
+  const step = 2.1, nx = innerWidth < 1024 ? 44 : 58, nz = 46, sky = { value: 2 }, high = { value: 1 }, wide = { value: 1 }, edge = { value: V(0, 1, 0) }, glow = { value: 0 }, him = { value: V(0, 0, 0) }, hue = { value: new T.Color() }, mouse = V(0, 0, 0), waves = [], base = new T.Color(), city = stops.findIndex(e => e.dataset.stop === 'city'); let now = 0;
   const cap = (() => { // only the sides and a soft top edge: a tenth of the triangles of box()
     const wide = 0.99, soft = 0.1, corner = 0.16, at = [], up = [], idx = [], ring = [];
     for (let k = 0; k < 4; k++) for (const a of [-1, 0, 1]) { const o = (k * 2 + 1) * Math.PI / 4, q = o + a * Math.PI / 4, m = (wide - corner) * Math.SQRT2; ring.push([Math.cos(o) * m + Math.cos(q) * corner, Math.sin(o) * m + Math.sin(q) * corner, Math.cos(q), Math.sin(q)]); }
@@ -990,28 +1031,42 @@ const keys = (() => {
     for (let i = 0; i < 12; i++) { const j = (i + 1) % 12; for (let a = 0; a < 36; a += 12) idx.push(a + i, a + 12 + i, a + j, a + j, a + 12 + i, a + 12 + j); idx.push(48, 36 + j, 36 + i); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(at), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(up), 3)); g.setIndex(idx); return g;
   })();
-  const melt = (m, shade = '') => { m.onBeforeCompile = sh => { // into the page colour under centred text, and darker towards the foot
-    Object.assign(sh.uniforms, { sky1: sky, high });
-    sh.vertexShader = 'varying float deep;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n deep = -position.y;');
-    sh.fragmentShader = 'uniform float sky1, high; varying float deep;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', shade + '\n#include <opaque_fragment>').replace('#include <fog_fragment>', '#include <fog_fragment>\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(sky1 - .75, sky1 + .02, gl_FragCoord.y / high * 2. - 1.));');
+  const melt = (m, shade = '') => { m.onBeforeCompile = sh => { // see-through behind centred text and beside a column of it (edge: from, to, how much), darker towards the foot, or lit from there by night
+    Object.assign(sh.uniforms, { sky1: sky, high, wide, edge, glow, him, hue });
+    sh.vertexShader = 'varying float deep; varying vec2 spot;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      deep = -position.y; vec4 where = vec4(position, 1.);
+      #ifdef USE_INSTANCING
+        where = instanceMatrix * where;
+      #endif
+      spot = (modelMatrix * where).xz;`);
+    sh.fragmentShader = 'uniform float sky1, high, wide, glow; uniform vec3 edge, him, hue; varying float deep; varying vec2 spot;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', shade + '\n#include <opaque_fragment>')
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\n gl_FragColor *= (1. - smoothstep(sky1 - .75, sky1 + .02, gl_FragCoord.y / high * 2. - 1.)) * (1. - edge.z * (1. - smoothstep(edge.x, edge.y, gl_FragCoord.x / wide)));');
   }; return m; };
-  const m = many(scene, cap, nx * nz, melt(new T.MeshStandardMaterial({ roughness: 0.85 }), 'outgoingLight *= 1. - .34 * smoothstep(.1, 2.6, deep);'));
-  const bed = put(scene, new T.PlaneGeometry(400, 400), melt(new T.MeshBasicMaterial())); bed.rotation.x = -Math.PI / 2; bed.castShadow = bed.receiveShadow = false; // seen where a gap points straight at the camera
-  painters.push(() => bed.material.color.copy(C.grey).lerp(C.page, html.dataset.theme === 'dark' ? 0.85 : 0.1));
+  const m = many(scene, cap, nx * nz, melt(new T.MeshStandardMaterial({ roughness: 0.85 }), `outgoingLight *= 1. - .34 * smoothstep(.1, 2.6, deep);
+    if (glow > 0.) { vec2 o = spot - him.xz; float q = exp(-dot(o * vec2(.55, 1.), o * vec2(.55, 1.)) * .022) + .22 * exp(-o.y * o.y * .02); outgoingLight += glow * hue * q * (smoothstep(.02, .5, deep) * 1.9 + .035); }`));
+  const plane = new T.PlaneGeometry(400, 400), lay = (material, order = 0) => { const o = put(scene, plane, material); o.rotation.x = -Math.PI / 2; o.castShadow = false; o.renderOrder = order; return o; };
+  const bed = lay(melt(new T.MeshBasicMaterial())); bed.receiveShadow = false; // seen where a gap points straight at the camera
+  const lid = lay(new T.MeshBasicMaterial({ colorWrite: false }), -5), shade = lay(new T.ShadowMaterial({ depthWrite: false })), hole = { value: V(0, 0, 0) }; // hole: x, z, how much. No shadow there: his own belongs on the words he sits on, not on the floor far behind them
+  shade.material.onBeforeCompile = sh => { sh.uniforms.hole = hole; sh.vertexShader = 'varying vec2 spot;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n spot = (modelMatrix * vec4(position, 1.)).xz;'); sh.fragmentShader = 'uniform vec3 hole; varying vec2 spot;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n gl_FragColor.a *= 1. - hole.z * (1. - smoothstep(2., 3.4, distance(spot, hole.xy)));'); };
+  lid.receiveShadow = false; // the clean floor: the page itself, with shadows on it. lid hides the keys that wait below
   return {
-    sky, mouse, wave(x, z) { if (!still && !paused) { waves.unshift([x, z, now]); waves.length = Math.min(4, waves.length); } },
+    sky, edge, hole, mouse, flat: [m, bed, lid, shade], wave(x, z) { if (!still && !paused) { waves.unshift([x, z, now]); waves.length = Math.min(4, waves.length); } },
     frame(c, t, run) {
-      now = t; high.value = H * ratio; bed.position.set(c.x, -0.45, 0);
+      now = t; high.value = H * ratio; wide.value = W * ratio; const grid = tone.grid, seen = ease(clamp((grid - 0.6) / 0.4));
+      bed.visible = grid > 0.6; bed.position.set(c.x, -0.45, 0); bed.material.color.copy(C.page).lerp(tint.copy(C.grey).lerp(C.page, html.dataset.theme === 'dark' ? 0.85 : 0.1), clamp(grid * 10 - 9));
+      lid.visible = grid < 1; lid.position.set(c.x, 0.004 - 0.6 * seen, 0); shade.visible = tone.shade > 0.005; shade.position.set(c.x, 0.01, 0); shade.material.opacity = tone.shade; shade.material.color.copy(C.shadow);
+      glow.value = tone.glow; hue.value.copy(C.path); him.value.copy(trip.at);
       const az = c.az * Math.PI / 180, fx = -Math.sin(az), fz = -Math.cos(az), cx = Math.round((c.x + fx * 18) / step), cz = Math.round((c.z + fz * 18) / step), dark = html.dataset.theme === 'dark', at = trip.at, dir = Math.sign(trip.way) || 1, quick = run * Math.abs(trip.way), low = at.y < 0.9 ? 0.5 : 0;
-      while (waves.length && t - waves.at(-1)[2] > 5) waves.pop();
+      while (waves.length && t - waves.at(-1)[2] > 5) waves.pop(); m.visible = grid > 0 || run > 0.01 || waves.length > 0; if (!m.visible) return;
       for (let i = 0; i < nx * nz; i++) {
         const ix = cx + i % nx - nx / 2, iz = cz + Math.floor(i / nx) - nz / 2, x = ix * step, z = iz * step, v = Math.sin(ix * 12.9898 + iz * 78.233) * 43758.5453, n = v - Math.floor(v); // n: the key's own random number
         const j = clamp(Math.round(x / GAP), 0, stops.length - 1), d = Math.min(Math.max(0, Math.hypot(x - j * GAP, z) - (j === city ? 21 : 11)), Math.max(0, Math.abs(z) - 7)); // how far from a set and from the path
         const far = ease(clamp(d / 16)) * ease(clamp(((x - c.x) * fx + (z - c.z) * fz + 6) / 14)), swell = 0.5 + 0.5 * Math.sin(x * 0.17 + t * 0.35) * Math.sin(z * 0.2 - t * 0.28);
         const near = mouse.y * Math.exp(-((x - mouse.x) ** 2 + (z - mouse.z) ** 2) * 0.07); let y = far * (0.35 + n * n * 1.7 + swell * 1.5) - 0.05 * swell * (1 - far) - near * 0.22, blue = near * 0.75 ; { const gx = x - at.x, gz = z - at.z, g2 = gx * gx + gz * gz, tail = -gx * dir; blue += run * 0.8 * Math.exp(-g2 * 0.06) + low * Math.exp(-g2 * 0.22) + (tail > 0 ? quick * 0.85 * Math.exp(-tail * 0.075 - gz * gz * 0.3) : 0); } // a lamp under the traveller and a streak of light behind
-        for (const [wx, wz, w0] of waves) { const age = t - w0, q = Math.exp(-((Math.hypot(x - wx, z - wz) - age * 13) ** 2) * 0.12 - age * 0.9); y += q * mix(-0.32, 1.3, Math.min(far, clamp(d / 3))); blue += q * 0.85; }
+        let ring = 0; for (const [wx, wz, w0] of waves) { const age = t - w0, q = Math.exp(-((Math.hypot(x - wx, z - wz) - age * 13) ** 2) * 0.12 - age * 0.9); y += q * mix(-0.32, 1.3, Math.min(far, clamp(d / 3))); blue += q * 0.85; ring = Math.max(ring, q); }
+        if (grid < 1) { const gx = x - at.x, gz = z - at.z, trail = run * Math.exp(-gz * gz / 9 - gx * gx / (gx * dir > 0 ? 7 : 90)), rise = ease(clamp(Math.max(trail * 1.9, ring * 2) - n * 0.35)), full = ease(clamp(grid * 1.6 - n * 0.6)); y = mix(mix(-0.9, 0.06 + n * 0.12, rise), y, full); blue = mix(Math.max(trail, ring * 0.6) * 0.9, blue, full); }
         place(m, i, x, y - 0.03, z);
-        m.setColorAt(i, base.copy(C.page).lerp(dark ? C.plate : C.grey, dark ? 0.12 + n * 0.3 : 0.1 + n * 0.16).lerp(C.accent, Math.min(0.9, blue)));
+        m.setColorAt(i, base.copy(C.page).lerp(dark ? C.plate : C.grey, dark ? 0.12 + n * 0.3 : 0.1 + n * 0.16).lerp(C.path, Math.min(0.9, blue)));
       }
       m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
     },
@@ -1033,7 +1088,7 @@ document.querySelectorAll('.stop h2').forEach(h => {
 
 /* ------------------------------------------------------------------ scroll -> where we are */
 let W = 0, H = 0, tops = [], free = [], tall = false, flat = false, pos = scrollY; // tall: text above the set, flat: a phone on its side, text beside it
-const sideways = matchMedia('(max-width: 1023px) and (min-aspect-ratio: 6/5)');
+const bars = document.querySelector('.nav__bar'), sideways = matchMedia('(max-width: 1023px) and (min-aspect-ratio: 6/5)');
 function measure() {
   const w = innerWidth, h = root.clientHeight, resized = w !== W || h !== H, turned = tops.length && w !== W && locate(pos); W = w; H = h; flat = sideways.matches; tall = W < 1024 && !flat; // h is the screen without the browser's bars, so they can slide away without a resize
   tops = stops.map(e => { const r = e.getBoundingClientRect(); return [r.top + scrollY, Math.max(0, r.height - H)]; });
@@ -1042,6 +1097,7 @@ function measure() {
     const foot = i ? i === stops.length - 1 ? document.querySelector('.footer').offsetHeight : 12 : (el.querySelector('.hero__hint').offsetHeight || -8) + 20;
     const low = labelBox.clientHeight - foot, high = Math.min(under, low - H * 0.2); return { under, fh: (low - high) / H, cy: (low + high) / 2 / H - 0.5 };
   });
+  sets.forEach((s, i) => { const q = s.words; if (!q) return; const b = q.el.getBoundingClientRect(), top = (stops[i].querySelector('.stop__pin') || stops[i]).getBoundingClientRect().top, room = b.top - top + b.height * q.down - bars.getBoundingClientRect().bottom - 4, tallest = Math.min(clamp(H * 0.224, 110, 236), room / 0.8); q.tall = tall || flat || tallest < 84 ? 0 : tallest; });
   if (resized) { renderer.setSize(W, H, false); camera.aspect = W / H; } dirty = true;
   if (turned) { const [top, len] = tops[turned.i], next = tops[turned.i + 1]; pos = top + len * turned.p + (turned.k ? turned.k * (next[0] - top - len) : 0); scrollTo({ top: pos, behavior: 'instant' }); } // turning the phone keeps your place
 }
@@ -1072,7 +1128,7 @@ const shot = (i, p) => {
 const scrims = ['left', 'right', 'top'].map(k => [k, root.querySelector('.scrim--' + k)]);
 /* where the floor ends, in screen height (-1 to 1): under the text on a centred stop and on a tall screen, nowhere else */
 const skyline = i => tall ? 1 - 2 * free[i].under / H : sideOf(i) === 'left' || sideOf(i) === 'right' ? 2.4 : 0.14;
-const clears = (i, side) => tall ? side === 'top' && i > 0 : sideOf(i) === side;
+const clears = (i, side) => !clean[i] && (tall ? side === 'top' && i > 0 : sideOf(i) === side); // the clean sets keep off the words by themselves
 /* the steps beside a set: the scroll through the stop is split evenly between them */
 const tales = stops.map(el => [...el.querySelectorAll('.how > div')]);
 tales.forEach((rows, i) => rows.forEach((r, n) => r.addEventListener('click', () => scrollTo({ top: tops[i][0] + tops[i][1] * (n + 0.5) / rows.length, behavior: still ? 'instant' : 'smooth' }))));
@@ -1086,6 +1142,30 @@ const swing = dt => {
   if (orbit.from?.on) return; if (still) orbit.v = 0; orbit.a = wrap((orbit.a + orbit.v * dt) * Math.PI / 180) * 180 / Math.PI; orbit.v = damp(orbit.v, 0, 2.4, dt);
   if (orbit.home) { orbit.v = 0; orbit.a = still ? 0 : damp(orbit.a, 0, 4.5, dt); orbit.e = still ? 0 : damp(orbit.e, 0, 4.5, dt); if (Math.abs(orbit.a) + Math.abs(orbit.e) < 0.05) { orbit.a = orbit.e = 0; orbit.home = false; } }
 };
+/* on the way to a set with another colour, that colour spreads over the page from under his board; behind him it runs back in */
+const wash = document.createElement('i'), bar = document.querySelector('meta[name="theme-color"]'); wash.className = 'wash'; root.before(wash); let paper = '', over = null;
+painters.push(() => { paper = ''; });
+const spill = (i, n, k) => {
+  const a = palette(i).paper, b = palette(n).paper, FULL = 0.78, here = k < FULL ? a : b, spreads = a !== b && k > 0 && k < FULL, above = clean[k > 0.5 ? n : i];
+  if (here !== paper) { paper = here; html.style.setProperty('--page', here); bar.content = here; } if (above !== over) { over = above; html.classList.toggle('is-over', above); }
+  wash.style.visibility = spreads ? 'visible' : 'hidden'; if (!spreads) return; tmp.copy(trip.at).project(camera); const x = (tmp.x + 1) / 2 * W, y = (1 - tmp.y) / 2 * H;
+  wash.style.backgroundColor = b; wash.style.clipPath = `circle(${((k / FULL) ** 1.6 * (Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 4)).toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
+};
+/* on the clean floor things also darken it where they touch it: the set seen from below, by nearness, blurred. Four small passes */
+const ground = (() => {
+  const S = 20, HIGH = 2.4, size = 512, target = () => new T.WebGLRenderTarget(size, size), a = target(), b = target(), eye = new T.OrthographicCamera(-S, S, S, -S, 0, HIGH); eye.rotation.x = Math.PI / 2;
+  const near = new T.MeshDepthMaterial({ side: 2 }); near.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );', 'gl_FragColor = vec4(0., 0., 0., pow(1. - fragCoordZ, 1.6));'); };
+  const blur = new T.ShaderMaterial({ depthTest: false, uniforms: { map: { value: null }, by: { value: new T.Vector2() } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D map; uniform vec2 by; varying vec2 u; void main() { float a = 0., w = 0.; for (int i = -6; i <= 6; i++) { float k = exp(-float(i * i) / 15.); a += texture2D(map, u + by * float(i)).a * k; w += k; } gl_FragColor = vec4(0., 0., 0., a / w); }' });
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), blur), room = new T.Scene(); quad.frustumCulled = false; room.add(quad);
+  const out = put(scene, new T.PlaneGeometry(2 * S, 2 * S), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: a.texture }, dark: { value: new T.Color() }, much: { value: 0 } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D map; uniform vec3 dark; uniform float much; varying vec2 u; void main() { vec2 e = smoothstep(0., .12, u) * smoothstep(1., .88, u); gl_FragColor = vec4(dark, texture2D(map, vec2(u.x, 1. - u.y)).a * much * e.x * e.y);\n#include <colorspace_fragment>\n}' })); out.rotation.x = -Math.PI / 2; out.castShadow = out.receiveShadow = false; out.renderOrder = 1;
+  const flat = [out, ...keys.flat, ...sign.flat];
+  return { frame(c) {
+    out.visible = false; if (tone.grid > 0.98) return; const seen = flat.map(o => o.visible), back = scene.background; flat.forEach(o => { o.visible = false; }); eye.position.set(c.x, 0.015, c.z); out.position.set(c.x, 0.018, c.z);
+    const fog = scene.fog; scene.fog = null; scene.overrideMaterial = near; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(a); renderer.clear(); renderer.render(scene, eye); scene.overrideMaterial = null; scene.fog = fog; flat.forEach((o, i) => { o.visible = seen[i]; });
+    for (const r of [2.2, 1]) for (const [from, to, x, y] of [[a, b, r, 0], [b, a, 0, r]]) { blur.uniforms.map.value = from.texture; blur.uniforms.by.value.set(x / size, y / size); renderer.setRenderTarget(to); renderer.render(room, eye); }
+    renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = true; out.material.uniforms.dark.value.copy(C.shadow); out.material.uniforms.much.value = 0.5 * (1 - tone.grid); out.visible = true;
+  } };
+})();
 let leanX = 0, leanY = 0, wantX = 0, wantY = 0, shown = null, near = false;
 const ray = new T.Raycaster(), point = new T.Vector2(), cursor = new T.Vector2();
 function frame(t, dt) {
@@ -1095,6 +1175,7 @@ function frame(t, dt) {
   const e = ease(k), n = Math.min(i + 1, sets.length - 1), finished = still && stops[i].dataset.stop !== 'stairs';
   if (finished) p = 1;
   sets.forEach((s, j) => { const on = j === i || (k > 0 && j === n); if (on && !s.group.visible) s.enter?.(j === i ? p : 0, j !== i); s.group.visible = on; });
+  between(i, n, e);
   sets[i].update({ p, a: 1, t, dt }); if (k > 0) sets[n].update({ p: 0, a: k, t, dt });
   const A = shot(i, p), B = k > 0 ? shot(n, 0) : A, c = {};
   for (const key in A) c[key] = mix(A[key], B[key], e);
@@ -1102,21 +1183,21 @@ function frame(t, dt) {
   swing(dt); c.az += orbit.a; c.dist *= 1 + 0.3 * Math.abs(Math.sin(orbit.a * Math.PI / 180)); c.el = clamp(c.el + orbit.e, 7, 78); leanX = damp(leanX, wantX, 4, dt); leanY = damp(leanY, wantY, 4, dt);
   const az = (c.az + leanX * 5) * Math.PI / 180, el = (c.el - leanY * 3) * Math.PI / 180;
   camera.position.set(c.x + c.dist * Math.sin(az) * Math.cos(el), c.y + c.dist * Math.sin(el), c.z + c.dist * Math.cos(az) * Math.cos(el));
-  camera.lookAt(c.x, c.y, c.z); camera.setViewOffset(W, H, -c.cx * W, -c.cy * H, W, H);
+  camera.lookAt(c.x, c.y, c.z); camera.setViewOffset(W, H, -c.cx * W, -c.cy * H, W, H); camera.updateMatrixWorld();
   scene.fog.near = c.dist + 10; scene.fog.far = c.dist + 44;
-  sun.target.position.set(c.x, 0, c.z); sun.position.set(c.x + 11, 30, c.z + 15);
   const leave = clamp(k * 5), land = clamp(k * 5 - 4), aloft = k > 0 ? leave * (1 - land) : 0; // 1 while the camera is on its way
-  trip.frame(i, n, p, k, c, t, dt);
-  sign(i, trip.at.x, n > i ? aloft : 0);
+  trip.frame(i, n, p, k, c, t, dt); light(c); spill(i, n, k);
+  sign(i, trip.at.x, n > i ? aloft : 0); between(i, n, e);
   keys.sky.value = mix(k > 0 ? mix(skyline(i), skyline(n), land) : skyline(i), 2.4, tall ? 0 : aloft); if (tall) root.style.setProperty('--under', Math.round(c.under) + 'px');
   ray.setFromCamera(cursor, camera); const far = -ray.ray.origin.y / ray.ray.direction.y; // the mouse, on the floor
   if (far > 0) ray.ray.at(far, tmp); keys.mouse.set(tmp.x, damp(keys.mouse.y, near && far > 0 && !paused && !still ? 0.9 : 0, 5, dt), tmp.z);
+  { const at = j => +(clean[j] && sideOf(j) === 'left'); keys.edge.value.set(W >= 1600 ? 0.37 : flat ? 0.47 : 0.43, W >= 1600 ? 0.53 : flat ? 0.56 : 0.6, k > 0 ? Math.max(at(i) * (1 - leave), at(n) * land) : at(i)); }
   keys.frame(c, t, aloft);
   const here = still ? i : Math.abs(scrollY - pos) > H * 0.7 ? -1 : k < 0.05 ? i : k > 0.86 ? n : -1; // no text while flying past
   if (here !== shown) { shown = here; letGo(); if (stops[here]?.dataset.stop !== 'city') wheel(false); if (stops[here]?.dataset.stop !== 'layers') rack.duty(false); stops.forEach((el, j) => { el.classList.toggle('is-here', j === here); if (!j) el.classList.toggle('is-away', here !== 0); }); }
-  for (const m of lit) { if (!m.parent.visible) continue; const u = m.userData; u.glow = damp(u.glow, u.on, 9, dt); m.material.color.copy(C[u.from]).lerp(C.accent, u.glow); }
+  for (const m of lit) { if (!m.parent.visible) continue; const u = m.userData; use(u.j); u.glow = damp(u.glow, u.on, 9, dt); const g = u.glow; if (clean[u.j]) m.material.color.copy(C[u.from]).lerp(C.block, Math.min(1, g * 2)).lerp(C.accent, Math.max(0, g * 2 - 1)); else m.material.color.copy(C[u.from]).lerp(C.accent, g); }
   for (const [side, el] of scrims) el.style.opacity = (k > 0 ? Math.max(clears(i, side) * (1 - leave), clears(n, side) * land) : +clears(i, side)).toFixed(2);
-  camera.updateMatrixWorld(); if (sets[i].act?.says) cloud.frame(dt, t);
+  if (sets[i].act?.says) cloud.frame(dt, t);
   for (const l of labels) {
     let on = sets[i] === l.set && k < 0.12 && l.show(p), x = 0;
     if (on) { // hidden once its point leaves the screen or goes behind the text
@@ -1128,7 +1209,7 @@ function frame(t, dt) {
     if (!on) continue;
     l.el.style.transform = `translate(${x.toFixed(1)}px, ${((1 - tmp.y) / 2 * H).toFixed(1)}px) translate(-50%, -50%)`;
   }
-  renderer.render(scene, camera);
+  ground.frame(c); renderer.render(scene, camera);
 }
 
 /* ------------------------------------------------------------------ pointer: whatever is on screen can be touched, also between two stops; the page's own links win */

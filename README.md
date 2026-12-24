@@ -8,6 +8,8 @@ Personal site of Shain Sethi. One hand-written `index.html`, no framework, no bu
 
 `share.jpg` (1200 by 630) is the link preview: a screenshot of the hero. Take a new one when the hero changes.
 
+Start, Work and the ride between them have the clean look: a set named in `LOOKS` has its own palette, its floor is the page itself with soft shadows on it (`ground`), and keys rise only under the board. In the dark theme the keys stay and light shines up between them. The world lies over the text there (`html.is-over`), so he can sit on it: `s.words` says on which element and where. If the next section has another colour, it spreads from under the board (`spill`). Text colours of such a section are in `world.css`. The other sections still have the first look; add a set's name to `LOOKS` to switch it.
+
 `assets/vendor/three.min.js` is Three.js 0.188 bundled with esbuild from `tools/three-entry.js`, with only the exports `world.js` uses (`npm i three@0.188 esbuild`, then `esbuild tools/three-entry.js --bundle --minify --format=esm`). A new `T.something` needs a new bundle.
 
 ## The avatar
@@ -16,8 +18,8 @@ Personal site of Shain Sethi. One hand-written `index.html`, no framework, no bu
 
 | Section | On foot | The board |
 | --- | --- | --- |
-| Hero | sits on the database under a cloud with his words (`cloud`); pull it away and he falls | waits below |
-| Work | crashes into the tables, walks through the gate, climbs it and watches | rolls away without him |
+| Hero | sits on the headline beside a cloud with his words (`cloud`). On a phone he sits in the set instead, so the headline stays clear | waits below |
+| Work | crashes into the tables, walks through the gate and jumps onto the 40 of the text; on a phone he climbs the gate | rolls away without him |
 | Systems | climbs the tower | a floor key throws it into the sky |
 | Fleet | surfs on the roof of truck 118, also while the reader drives it | in the truck |
 | Experience | climbs the steps; at the top a glider (`glider()`) picks him up | on the way there it does a random trick (`TRICKS`), then on his back |

@@ -4,6 +4,22 @@
 html:not(.is-3d) :is(.world, .world-pause, .hero__hint) { display: none; }
 .world canvas { display: block; width: 100%; height: 100%; }
 .scrim { position: absolute; inset: 0; opacity: 0; }
+/* the clean sets: the world lies over the page, so he can sit on its words, and the page takes the colour of the section */
+:root { --work: #2230e8; }
+:root[data-theme="dark"] { --work: #131a78; }
+.is-3d body { background: var(--page, var(--bg)); }
+.wash { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; z-index: 0; visibility: hidden; pointer-events: none; }
+html:not(.is-3d) .wash { display: none; }
+@media screen {
+  .is-over .world { z-index: 20; }
+  .is-over main, .is-over .hero > .wrap { z-index: auto; }
+  .is-over .hero { isolation: auto; } /* or its hint could not rise above the world */
+  .is-over .hero__hint { z-index: 30; }
+  .is-3d.is-drawn #migration { --bg: var(--work); --ink: #fff; --muted: #ccd2ff; --accent: #fff; --line-strong: rgb(255 255 255 / .35); color: var(--ink); }
+  .is-3d.is-drawn #migration .how::before { background-color: #ffab2b; }
+  .is-3d.is-drawn #migration .how::after { background: #ffab2b; }
+  .tag[data-set="migration"] { --bg: var(--work); --ink: #fff; }
+}
 .scrim--left { background: linear-gradient(90deg, var(--bg) 43%, transparent 60%); }
 .scrim--right { background: linear-gradient(-90deg, var(--bg) 48%, transparent 63%); }
 .scrim--top { background: linear-gradient(var(--bg) calc(var(--under, 42%) - 20px), transparent calc(var(--under, 42%) + 40px)); }
@@ -255,7 +271,7 @@ main, .footer { position: relative; z-index: 1; }
   .is-3d.is-drawn .stop.is-here .rise > * { transition: transform 700ms cubic-bezier(.16, 1, .3, 1) calc(var(--n) * 45ms); }
   .is-3d.is-drawn .stop.is-here .stop__copy > :not(h2) { transition: transform 700ms cubic-bezier(.16, 1, .3, 1) 260ms, opacity 400ms ease 260ms; }
 }
-@media print { .world, .world-pause, .nav { display: none; } .is-3d.is-drawn .hero.is-away > .wrap { opacity: 1; } .is-3d .stop { height: auto; } .is-3d.is-drawn .stop__pin { position: static; opacity: 1; } .stop__copy > *, .rise > * { transform: none !important; opacity: 1 !important; } }
+@media print { .world, .wash, .world-pause, .nav { display: none; } .is-3d body { background: none; } .is-3d .stop + .stop { margin-top: 0 !important; } .is-3d.is-drawn .hero.is-away > .wrap { opacity: 1; } .is-3d .stop { height: auto; } .is-3d.is-drawn .stop__pin { position: static; opacity: 1; } .stop__copy > *, .rise > * { transform: none !important; opacity: 1 !important; } }
 
 /* contact */
 .is-3d #contact .stop__pin { align-items: flex-start; padding-top: calc(var(--nav, 72px) + 6vh); }
