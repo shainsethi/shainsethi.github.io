@@ -309,6 +309,9 @@ try {
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module">
+  /* the 3D files come after the words: the code first, then the avatar */
+  const soon = (rel, file, more) => new Promise(done => document.head.append(Object.assign(document.createElement('link'), { rel, href: 'assets/' + file, fetchPriority: 'low', onload: done, ...more })));
+  if (document.documentElement.classList.contains('is-3d')) Promise.all([soon('modulepreload', 'world/world.js'), soon('modulepreload', 'vendor/three.min.js')]).then(() => soon('preload', 'world/shain.glb', { as: 'fetch', crossOrigin: 'anonymous' }));
   if (document.documentElement.classList.contains('is-3d')) new Promise(go => { const idle = () => window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : setTimeout(go, 50); document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true }); }).then(() => import('./assets/world/world.js')).catch(e => { console.warn('world:', e); document.documentElement.classList.remove('is-3d', 'is-drawn'); });
 </script>
 <script>{ const el = document.querySelector('[data-clock]'), now = () => { el.textContent = ', ' + new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(); }; now(); setInterval(now, 15000); } /* the time where I am */</script>
