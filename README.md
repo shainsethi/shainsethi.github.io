@@ -18,7 +18,7 @@ Every section has its own pale (light) or deep (dark) colour in `LOOKS`: Work re
 
 [GoatCounter](https://shainsethi.goatcounter.com) counts visits, plus a few actions through `count()` in `index.html`: threw him, threw something, drove the truck, played the song, clicked email, opened the resume. Each action is sent once a visit; no names, no cookies.
 
-The laptop on the first screen shows the number of visits, up to four hours old. It needs "Allow adding visitor counts on your website" in the GoatCounter settings; without an answer the laptop only types code.
+The laptop on the first screen shows the number of visits, about an hour old. It asks `api/visits.mjs`, a small Vercel function, because Brave and ad blockers stop requests to GoatCounter itself (their visitors are not counted either). It needs "Allow adding visitor counts on your website" in the GoatCounter settings; without an answer the laptop only types code.
 
 ## The avatar
 
@@ -48,7 +48,7 @@ npx gltfpack -i out/rawcar.glb -o assets/world/car.glb -cc -kn -km -vp 13 -vn 9
 
 ## The song
 
-`assets/audio/chill-lofi.mp3` is "Chill lofi inspired" by omfgdude, loop edit by qubodup, [CC0](https://opengameart.org/content/chill-lofi-inspired-loop-edit). It loads and plays only when play is pressed in the navbar; the blocks beside it are the volume.
+`assets/audio/calm-waters.mp3` is "Calm Waters" by Purrple Cat, with a louder start and without the silence at both ends, [CC BY 4.0](https://purrplecat.itch.io/mellow-skies): the artist must be named, which happens here, in the play button's title and beside the `<audio>` tag. It loads and plays only when play is pressed in the navbar; the blocks beside it are the volume.
 
 ## Deploy (GitHub Pages)
 
@@ -63,6 +63,8 @@ npx gltfpack -i out/rawcar.glb -o assets/world/car.glb -cc -kn -km -vp 13 -vn 9
    ```
 3. Repo Settings > Pages: Source "Deploy from a branch", branch `main`, folder `/ (root)`.
 4. Live in a minute or two at https://shainsethi.github.io/
+
+The same page is on Vercel at https://shain.prajanova.com, with `api/visits.mjs`, which the GitHub page asks too. `npm run deploy` sends it there; after a change in `api/`, do that before merging into `main`.
 
 ## To do
 
