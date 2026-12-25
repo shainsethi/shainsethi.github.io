@@ -22,6 +22,13 @@
 <link rel="canonical" href="https://shain.prajanova.com/">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
+<script>
+/* visitor count, only on the two live addresses; added after the load event, which the 3D waits for, so a stuck counter cannot stop it */
+addEventListener('load', () => { const s = document.createElement('script'); s.src = 'https://cloud.umami.is/script.js'; s.dataset.websiteId = 'a2a9051b-37ad-40ff-9ed6-870558bc5046'; s.dataset.domains = 'shain.prajanova.com,shainsethi.github.io'; document.head.append(s); });
+/* what people do, each thing once a visit; world.js calls it too */
+window.count = (seen => what => { if (window.umami && !seen.has(what)) { seen.add(what); umami.track(what); } })(new Set());
+addEventListener('click', e => { const href = e.target.closest?.('a')?.getAttribute('href') || ''; if (href.startsWith('mailto:')) count('Clicked email'); else if (href.endsWith('.pdf')) count('Opened resume'); });
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wdth,wght@85..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -290,7 +297,7 @@ try {
   level(localStorage.getItem('volume') ?? 50);
   song.volume = .3; box.classList.toggle('no-volume', song.volume === 1); level(range.value); /* an iPhone lets only its own buttons set the volume */
   range.addEventListener('input', () => { level(range.value); localStorage.setItem('volume', range.value); });
-  key.addEventListener('click', () => { show(!on); if (!on) return song.pause(); if (range.value === '0') level(50); listen(); play(); draw(); });
+  key.addEventListener('click', () => { show(!on); if (!on) return song.pause(); if (range.value === '0') level(50); listen(); play(); draw(); count('Played the song'); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) song.pause(); else if (on) { listen(); play(); draw(); } }); /* a phone puts the sound to sleep with the tab */
 })();
 /* theme toggle: flips <html data-theme>, remembers the choice */

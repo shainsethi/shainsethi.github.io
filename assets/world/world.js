@@ -1641,7 +1641,7 @@ const pick = e => {
 const owner = m => m.sky ? heaven.touch : m === trip.grip ? trip : m === cloud.hit ? cloud : sets.find(s => s.group === m.parent) || yard.find(y => y.group === m.parent);
 /* the mouse can take a block and throw it; a press that never moves is still a click */
 let taken = null, thrown = false;
-const letGo = () => { if (orbit.from) { if (orbit.from.on) { thrown = true; if (performance.now() - orbit.from.t > 70) orbit.v = 0; } orbit.from = null; } if (taken?.on) { taken.set.drop(); if (taken.set !== trip && taken.set !== cloud && taken.set !== heaven.touch) trip.aim(taken.hit, taken.x / W * 2 - 1, 1 - taken.y / H * 2); thrown = true; } taken = null; html.classList.remove('is-grabbing'); };
+const letGo = () => { if (orbit.from) { if (orbit.from.on) { thrown = true; if (performance.now() - orbit.from.t > 70) orbit.v = 0; } orbit.from = null; } if (taken?.on) { window.count?.(taken.set === trip ? 'Threw him' : 'Threw something'); taken.set.drop(); if (taken.set !== trip && taken.set !== cloud && taken.set !== heaven.touch) trip.aim(taken.hit, taken.x / W * 2 - 1, 1 - taken.y / H * 2); thrown = true; } taken = null; html.classList.remove('is-grabbing'); };
 addEventListener('pointerdown', e => {
   thrown = false; if (e.button) return; const mouse = e.pointerType === 'mouse', hit = mouse && !still ? pick(e) : null;
   if (!hit && e.isPrimary && !e.target.closest?.('a, button, input, label, .nav, .how, .roles')) {
@@ -1682,7 +1682,7 @@ btn.addEventListener('click', () => { paused = !paused; wantX = wantY = 0; btn.s
 /* the wheel of truck 118: the arrow keys drive only while the button is on; Esc or leaving the city gives them back to the page */
 const drive = document.querySelector('#fleet .drive button'), town = sets[stops.findIndex(e => e.dataset.stop === 'city')]; let atWheel = false;
 function wheel(on) {
-  if (on === atWheel) return; atWheel = on; town.drive(on); drive.setAttribute('aria-pressed', on); drive.lastElementChild.textContent = on ? 'Park it' : 'Take the wheel';
+  if (on === atWheel) return; atWheel = on; if (on) window.count?.('Drove the truck'); town.drive(on); drive.setAttribute('aria-pressed', on); drive.lastElementChild.textContent = on ? 'Park it' : 'Take the wheel';
   drive.nextElementSibling.innerHTML = on ? '<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>WASD</kbd> to drive, <kbd>Esc</kbd> to park' : '';
 }
 drive.addEventListener('click', () => wheel(!atWheel));

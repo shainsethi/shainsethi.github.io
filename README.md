@@ -14,6 +14,10 @@ Every section has its own pale (light) or deep (dark) colour in `LOOKS`: Work re
 
 `assets/vendor/three.min.js` is Three.js 0.188 bundled with esbuild from `tools/three-entry.js`, with only the exports `world.js` uses (`npm i three@0.188 esbuild`, then `esbuild tools/three-entry.js --bundle --minify --format=esm`). A new `T.something` needs a new bundle.
 
+## Visitor count
+
+Umami (cloud.umami.is) counts visits on the two live addresses, plus a few actions through `count()` in `index.html`: threw him, threw something, drove the truck, played the song, clicked email, opened the resume. Each is sent once a visit; no names.
+
 ## The avatar
 
 `assets/world/shain.glb` is Shain, after `img/shain.jpg`: varsity jacket, sneakers, scarf, and a round helmet that he takes off when he sits. His clothes take the colours of the section (`SUITS`, painted by the `DYE` shader). He swings from section to section on lines he throws with one hand after the other (`trip`, `ropes`), jumps when clicked and holds his headphones while the song plays. What he does in a section is the set's `s.act`: a list of places and how he gets to each one.
