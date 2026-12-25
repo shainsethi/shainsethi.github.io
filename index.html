@@ -23,10 +23,10 @@
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
 <script>
-/* visitor count, only on the two live addresses; added after the load event, which the 3D waits for, so a stuck counter cannot stop it */
-addEventListener('load', () => { const s = document.createElement('script'); s.src = 'https://cloud.umami.is/script.js'; s.dataset.websiteId = 'a2a9051b-37ad-40ff-9ed6-870558bc5046'; s.dataset.domains = 'shain.prajanova.com,shainsethi.github.io'; document.head.append(s); });
+/* visitor count (GoatCounter; it skips localhost by itself); added after the load event, which the 3D waits for, so a stuck counter cannot stop it */
+addEventListener('load', () => { const s = document.createElement('script'); s.src = 'https://gc.zgo.at/count.js'; s.dataset.goatcounter = 'https://shainsethi.goatcounter.com/count'; s.dataset.goatcounterSettings = '{"path":"/"}'; document.head.append(s); });
 /* what people do, each thing once a visit; world.js calls it too */
-window.count = (seen => what => { if (window.umami && !seen.has(what)) { seen.add(what); umami.track(what); } })(new Set());
+window.count = (seen => what => { if (window.goatcounter?.count && !seen.has(what)) { seen.add(what); goatcounter.count({ path: what, title: what, event: true }); } })(new Set());
 addEventListener('click', e => { const href = e.target.closest?.('a')?.getAttribute('href') || ''; if (href.startsWith('mailto:')) count('Clicked email'); else if (href.endsWith('.pdf')) count('Opened resume'); });
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">

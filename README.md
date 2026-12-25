@@ -16,7 +16,9 @@ Every section has its own pale (light) or deep (dark) colour in `LOOKS`: Work re
 
 ## Visitor count
 
-Umami (cloud.umami.is) counts visits on the two live addresses, plus a few actions through `count()` in `index.html`: threw him, threw something, drove the truck, played the song, clicked email, opened the resume. Each is sent once a visit; no names.
+[GoatCounter](https://shainsethi.goatcounter.com) counts visits, plus a few actions through `count()` in `index.html`: threw him, threw something, drove the truck, played the song, clicked email, opened the resume. Each action is sent once a visit; no names, no cookies.
+
+The laptop on the first screen shows the number of visits, up to four hours old. It needs "Allow adding visitor counts on your website" in the GoatCounter settings; without an answer the laptop only types code.
 
 ## The avatar
 
